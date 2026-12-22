@@ -1,0 +1,96 @@
+name: pauk-commerce
+
+services:
+  bot:
+    image: pauk-commerce-bot:2.1.26
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: /etc/pauk-commerce/commerce.env
+        format: raw
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777"]
+    ports: ["127.0.0.1:8088:8088"]
+    volumes: ["bot-backups:/app/backups"]
+    networks: [private, egress]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health',timeout=3).read(4096)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+    mem_limit: 768m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+
+  postgres:
+    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: paukcommerce
+      POSTGRES_USER: paukadmin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure the private commerce environment first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Configure the private application database password first}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./init-database.sh:/docker-entrypoint-initdb.d/10-pauk-application.sh:ro
+    networks: [private]
+    read_only: true
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777", "/var/run/postgresql:rw,nosuid,nodev,noexec,size=16m"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -X -qAt -c "SELECT 1" | grep -qx 1']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 768m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+
+  redis:
+    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    restart: unless-stopped
+    user: redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Configure the private commerce environment first}
+    command:
+      - sh
+      - -ec
+      - 'umask 077; printf "requirepass %s\n" "$$REDIS_PASSWORD" > /tmp/pauk-redis.conf; unset REDIS_PASSWORD; exec redis-server /tmp/pauk-redis.conf --appendonly yes'
+    volumes: ["redis-data:/data"]
+    networks: [private]
+    read_only: true
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 128m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+
+networks:
+  private: {internal: true}
+  egress: {}
+
+volumes:
+  postgres-data: {}
+  redis-data: {}
+  bot-backups: {}

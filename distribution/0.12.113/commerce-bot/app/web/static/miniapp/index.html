@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b09">
+  <meta name="color-scheme" content="dark">
+  <title>PAUK VPN</title>
+  <script src="https://telegram.org/js/telegram-web-app.js?64"></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script defer src="./app.js?v=3"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup" aria-label="PAUK VPN">
+        <img class="brand-mark" src="./pauk-welcome-brand.png" alt="">
+        <span class="brand-copy"><strong>PAUK <i>VPN</i></strong><small>СВОБОДА ВСЕГДА РЯДОМ</small></span>
+      </div>
+      <div class="connection-pill"><span class="status-dot"></span><span id="connection-label">ЗАЩИТА АККАУНТА</span></div>
+    </header>
+
+    <main id="screen" class="screen" aria-live="polite">
+      <div class="loading-card"><span class="loader"></span><p>Открываем PAUK VPN…</p></div>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Разделы PAUK VPN">
+      <button type="button" data-route="home" class="nav-item active">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Главная</span>
+      </button>
+      <button type="button" data-route="servers" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Серверы</span>
+      </button>
+      <button type="button" data-route="tariffs" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Тарифы</span>
+      </button>
+      <button type="button" data-route="devices" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 16v5M7 7h10"/></svg><span>Устройства</span>
+      </button>
+      <button type="button" data-route="profile" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Профиль</span>
+      </button>
+    </nav>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>

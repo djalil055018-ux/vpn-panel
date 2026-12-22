@@ -15,6 +15,7 @@ readonly POSTGRES_IMAGE="postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df
 readonly POSTGRES_COMPOSE="/etc/vpn-platform/postgres-compose.json"
 readonly SITE_FILE="/etc/nginx/sites-available/pauk-platform"
 readonly STATE_FILE="/var/lib/vpn-platform/self-hosted-bootstrap.json"
+readonly LIFECYCLE_FILE="/var/lib/vpn-platform/lifecycle-state.json"
 
 DOMAIN=""
 ADMIN_USER="owner"
@@ -25,6 +26,7 @@ TLS_KEY=""
 BOOTSTRAP_DIR=""
 HTTP_CONFIG=""
 TLS_CONFIG=""
+SITE_PENDING=no
 
 fail() { printf 'PAUK_INSTALL_FAILED: %s\n' "$1" >&2; exit 1; }
 usage() {
@@ -84,7 +86,7 @@ DISK_KB=$(df -Pk / | awk 'NR==2 {print $4}')
 [[ $DISK_KB =~ ^[0-9]+$ && $DISK_KB -ge 12582912 ]] || fail "at least 12 GiB of free disk space is required"
 
 if [[ -f $STATE_FILE ]]; then
-python3 - "$STATE_FILE" "$DOMAIN" "$RELEASE_VERSION" "$RELEASE_SHA256" "$ADMIN_USER" "$CONTACT_EMAIL" <<'PY'
+SITE_PENDING=$(python3 - "$STATE_FILE" "$DOMAIN" "$RELEASE_VERSION" "$RELEASE_SHA256" "$ADMIN_USER" "$CONTACT_EMAIL" <<'PY'
 import json, os, pathlib, sys
 p=pathlib.Path(sys.argv[1])
 if p.is_symlink() or p.stat().st_uid != 0 or p.stat().st_mode & 0o077:
@@ -92,7 +94,9 @@ if p.is_symlink() or p.stat().st_uid != 0 or p.stat().st_mode & 0o077:
 d=json.loads(p.read_text())
 if d.get('domain') != sys.argv[2] or d.get('release_version') != sys.argv[3] or d.get('release_sha256') != sys.argv[4] or d.get('admin_user') != sys.argv[5] or d.get('contact_email') != sys.argv[6]:
     raise SystemExit('existing PAUK bootstrap belongs to a different domain or release')
+print('yes' if d.get('site_pending') is True else 'no')
 PY
+)
   [[ -f /etc/vpn-platform/control-plane.env && -f /etc/vpn-platform/web.env ]] || fail "bootstrap state exists but service credentials are incomplete"
 else
   for path in /opt/vpn-platform /etc/vpn-platform /var/lib/vpn-platform /var/backups/vpn-platform /var/www/vpn-platform-public "$SITE_FILE" /etc/nginx/sites-enabled/pauk-platform; do
@@ -118,6 +122,20 @@ else
   fi
 fi
 
+if [[ ! -f $STATE_FILE ]]; then
+  # A failed confirmation must not start a package-managed listener on port 80.
+  read -r -s -p "Initial owner password (at least 15 characters): " OWNER_PASSWORD </dev/tty
+  printf '\n' >/dev/tty
+  read -r -s -p "Repeat initial owner password: " OWNER_PASSWORD_CONFIRM </dev/tty
+  printf '\n' >/dev/tty
+  [[ ${#OWNER_PASSWORD} -ge 15 && ${#OWNER_PASSWORD} -le 1024 ]] || fail "owner password must contain 15 to 1024 bytes"
+  [[ $OWNER_PASSWORD == "$OWNER_PASSWORD_CONFIRM" ]] || fail "owner passwords do not match"
+  OWNER_PASSWORD_HASH=$(printf '%s' "$OWNER_PASSWORD" | python3 -c 'import base64,hashlib,os,sys; p=sys.stdin.buffer.read(); s=os.urandom(16); k=hashlib.scrypt(p,salt=s,n=16384,r=8,p=1,dklen=64); e=lambda b:base64.urlsafe_b64encode(b).rstrip(b"=").decode(); print(e(s)+":"+e(k))')
+  unset OWNER_PASSWORD OWNER_PASSWORD_CONFIRM
+  apt-get update
+  DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl python3 xz-utils openssl util-linux libatomic1
+fi
+
 if [[ $BEHIND_PROXY != yes ]]; then
   PUBLIC_IP=$(curl -4fsSL --max-time 15 https://api.ipify.org)
   [[ $PUBLIC_IP =~ ^[0-9.]+$ ]] || fail "could not determine this server's public IPv4 address"
@@ -133,20 +151,6 @@ chmod 0700 "$BOOTSTRAP_DIR"
 trap 'rm -rf -- "$BOOTSTRAP_DIR"' EXIT
 
 if [[ ! -f $STATE_FILE ]]; then
-  apt-get update
-  DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl docker.io docker-compose-v2 nginx certbot python3 xz-utils openssl util-linux libatomic1
-  systemctl enable --now docker
-  systemctl enable --now nginx
-
-  read -r -s -p "Initial owner password (at least 15 characters): " OWNER_PASSWORD </dev/tty
-  printf '\n' >/dev/tty
-  read -r -s -p "Repeat initial owner password: " OWNER_PASSWORD_CONFIRM </dev/tty
-  printf '\n' >/dev/tty
-  [[ ${#OWNER_PASSWORD} -ge 15 && ${#OWNER_PASSWORD} -le 1024 ]] || fail "owner password must contain 15 to 1024 bytes"
-  [[ $OWNER_PASSWORD == "$OWNER_PASSWORD_CONFIRM" ]] || fail "owner passwords do not match"
-  OWNER_PASSWORD_HASH=$(printf '%s' "$OWNER_PASSWORD" | python3 -c 'import base64,hashlib,os,sys; p=sys.stdin.buffer.read(); s=os.urandom(16); k=hashlib.scrypt(p,salt=s,n=16384,r=8,p=1,dklen=64); e=lambda b:base64.urlsafe_b64encode(b).rstrip(b"=").decode(); print(e(s)+":"+e(k))')
-  unset OWNER_PASSWORD OWNER_PASSWORD_CONFIRM
-
   NODE_DIR="/usr/local/lib/nodejs/node-v${NODE_VERSION}-linux-x64"
   # The installer uses umask 077 for generated credentials. Restore safe read/execute
   # permissions on the public Node runtime so the unprivileged Web service can start.
@@ -195,16 +199,27 @@ if [[ ! -f $STATE_FILE ]]; then
   python3 - "$STATE_FILE" "$DOMAIN" "$RELEASE_VERSION" "$RELEASE_SHA256" "$ADMIN_USER" "$CONTACT_EMAIL" <<'PY'
 import json, os, pathlib, sys, tempfile
 p=pathlib.Path(sys.argv[1]); p.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-data={'format':1,'domain':sys.argv[2],'release_version':sys.argv[3],'release_sha256':sys.argv[4],'admin_user':sys.argv[5],'contact_email':sys.argv[6]}
+env=pathlib.Path('/etc/vpn-platform')
+for filename in ('control-plane.env','postgres-runtime.env','web.env'):
+    with (env/filename).open('rb') as stream:
+        os.fsync(stream.fileno())
+fd=os.open(env,os.O_DIRECTORY); os.fsync(fd); os.close(fd)
+data={'format':1,'domain':sys.argv[2],'release_version':sys.argv[3],'release_sha256':sys.argv[4],'admin_user':sys.argv[5],'contact_email':sys.argv[6],'site_pending':True}
 fd,name=tempfile.mkstemp(prefix='.self-hosted-bootstrap-',dir=p.parent)
 with os.fdopen(fd,'w') as f:
     json.dump(data,f,sort_keys=True); f.write('\n'); f.flush(); os.fsync(f.fileno())
 os.chmod(name,0o600); os.replace(name,p)
+fd=os.open(p.parent,os.O_DIRECTORY); os.fsync(fd); os.close(fd)
 PY
+  SITE_PENDING=yes
 fi
 
 export PATH="/usr/local/bin:$PATH"
 [[ $(/usr/local/bin/node --version) == "v${NODE_VERSION}" ]] || fail "required Node.js runtime is unavailable"
+if [[ $SITE_PENDING == yes ]]; then
+  # All credentials and the retry marker are durable before packages can start Nginx.
+  DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 nginx certbot
+fi
 systemctl enable --now docker nginx
 
 [[ -f /etc/vpn-platform/postgres-runtime.env && ! -L /etc/vpn-platform/postgres-runtime.env ]] || fail "PostgreSQL credentials are unavailable"
@@ -235,11 +250,28 @@ else:
     with os.fdopen(fd,'w') as f:json.dump(model,f,sort_keys=True);f.write('\n');f.flush();os.fsync(f.fileno())
 PY
 docker compose -p pauk-selfhost -f "$POSTGRES_COMPOSE" config --quiet
+LIFECYCLE_MODE=initial
+if [[ -e $LIFECYCLE_FILE || -L $LIFECYCLE_FILE ]]; then
+  LIFECYCLE_MODE=$(python3 - "$LIFECYCLE_FILE" "$RELEASE_VERSION" "$RELEASE_SHA256" <<'PY'
+import json, os, stat, sys
+with os.fdopen(os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as f:
+    info = os.fstat(f.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022 or info.st_size > 65536:
+        raise SystemExit('Unsafe lifecycle state')
+    d = json.load(f)
+if (not isinstance(d,dict) or d.get('managed') is not True or d.get('version') != sys.argv[2]
+        or d.get('bundle_sha256') != sys.argv[3] or d.get('mode') not in ('installing','install')):
+    raise SystemExit('Unexpected lifecycle state. Verify the existing installation before continuing.')
+print(d['mode'])
+PY
+)
+fi
 if ! docker inspect "$DB_CONTAINER" >/dev/null 2>&1; then
   if docker volume inspect "$DB_VOLUME" >/dev/null 2>&1; then
     VOLUME_DOMAIN=$(docker volume inspect --format '{{ index .Labels "org.pauk.self-hosted-domain" }}' "$DB_VOLUME")
     [[ $VOLUME_DOMAIN == "$DOMAIN" ]] || fail "database volume belongs to another installation"
   else
+    [[ $LIFECYCLE_MODE == initial ]] || fail "existing PostgreSQL volume is unavailable after migrations started; restore access to the original volume"
     docker volume create --label "org.pauk.self-hosted-domain=$DOMAIN" --label org.pauk.postgresql-major=18 "$DB_VOLUME" >/dev/null
   fi
   docker compose -p pauk-selfhost -f "$POSTGRES_COMPOSE" up --detach --no-deps postgres >/dev/null
@@ -279,19 +311,30 @@ python3 "$TOOL" verify --bundle "$BUNDLE" --sha256 "$RELEASE_SHA256"
 
 install -d -o root -g root -m 0755 /usr/local/libexec/vpn-platform
 
-if [[ -f /var/lib/vpn-platform/lifecycle-state.json ]]; then
-  if python3 "$TOOL" status > "$BOOTSTRAP_DIR/lifecycle-status.json" 2>/dev/null && \
-     python3 - "$BOOTSTRAP_DIR/lifecycle-status.json" "$RELEASE_VERSION" <<'PY'
-import json,sys
-d=json.load(open(sys.argv[1])); raise SystemExit(0 if d.get('version')==sys.argv[2] and d.get('core_services',{}).get('vpn-platform-control-plane.service') and d.get('core_services',{}).get('vpn-platform-web.service') else 1)
-PY
-  then
-    echo "PAUK_APPLICATION_ALREADY_INSTALLED=$RELEASE_VERSION"
-  else
-    python3 "$TOOL" install --bundle "$BUNDLE" --sha256 "$RELEASE_SHA256"
+if [[ $LIFECYCLE_MODE == install ]]; then
+  if [[ $SITE_PENDING == yes ]]; then
+    systemctl start vpn-platform-control-plane.service vpn-platform-web.service
   fi
 else
+  # 'installing' may have running processes but still lack enabled backup timers.
   python3 "$TOOL" install --bundle "$BUNDLE" --sha256 "$RELEASE_SHA256"
+fi
+for attempt in $(seq 1 30); do
+  if python3 "$TOOL" status > "$BOOTSTRAP_DIR/lifecycle-status.json" 2>/dev/null; then break; fi
+  [[ $attempt -lt 30 ]] || fail "cannot verify the installed controller; check its service before retrying"
+  sleep 1
+done
+python3 - "$BOOTSTRAP_DIR/lifecycle-status.json" "$RELEASE_VERSION" "$RELEASE_SHA256" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+if (d.get('mode') != 'install' or d.get('version') != sys.argv[2]
+        or d.get('bundle_sha256') != sys.argv[3] or d.get('control_plane', {}).get('version') != sys.argv[2]
+        or not all(d.get('core_services', {}).get(name) for name in
+                   ('vpn-platform-control-plane.service', 'vpn-platform-web.service'))):
+    raise SystemExit('The initial controller installation has not completed. Inspect service status before retrying.')
+PY
+if [[ $LIFECYCLE_MODE == install ]]; then
+  echo "PAUK_APPLICATION_ALREADY_INSTALLED=$RELEASE_VERSION"
 fi
 
 # Native node downloads are served by this installation, without an external proxy.
@@ -555,6 +598,26 @@ fi
 curl -fsSL --max-time 20 -o /dev/null -w 'PAUK_LOGIN_HTTP=%{http_code}\n' "https://$DOMAIN/login" | grep -qx 'PAUK_LOGIN_HTTP=200' || fail "public login page did not pass the HTTPS smoke test"
 curl -fsSL --max-time 15 "https://$DOMAIN/healthz" | python3 -c 'import json,sys; d=json.load(sys.stdin); raise SystemExit(0 if d.get("status")=="ok" else 1)' || fail "public Control Plane health check failed"
 
+if [[ $SITE_PENDING == yes ]]; then
+  python3 - "$STATE_FILE" <<'PY'
+import json, os, pathlib, sys, tempfile
+p = pathlib.Path(sys.argv[1])
+state = json.loads(p.read_bytes())
+if state.pop('site_pending', None) is not True:
+    raise SystemExit('PAUK bootstrap state changed while verifying HTTPS')
+fd, name = tempfile.mkstemp(prefix='.self-hosted-bootstrap-', dir=p.parent)
+try:
+    with os.fdopen(fd, 'w') as stream:
+        json.dump(state,stream,sort_keys=True)
+        stream.write('\n')
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(name,p)
+    fd=os.open(p.parent,os.O_DIRECTORY); os.fsync(fd); os.close(fd)
+finally:
+    pathlib.Path(name).unlink(missing_ok=True)
+PY
+fi
 printf 'PAUK_INSTALL_COMPLETE=YES\n'
 printf 'PANEL_URL=https://%s\n' "$DOMAIN"
 printf 'OWNER_LOGIN=%s\n' "$ADMIN_USER"

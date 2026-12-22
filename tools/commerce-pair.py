@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Connect a prepared commerce service to its native panel, preserving settings."""
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import urllib.request
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def load(name,path):
+    spec=importlib.util.spec_from_file_location(name,path)
+    result=importlib.util.module_from_spec(spec);spec.loader.exec_module(result);return result
+
+
+safety=load('pairing_safety',ROOT/'tools/0113-update.py')
+config=load('pairing_config',ROOT/'distribution/0.12.113/support/commerce_config.py')
+pairing=load('pairing_workflow',ROOT/'distribution/0.12.113/support/commerce_pairing.py')
+native=load('pairing_native',ROOT/'tools/commerce-native.py')
+KEYS={'CUSTOMER_COMMERCE_ORIGIN','PAUK_STORE_DIRECTORY_KEY','CUSTOMER_PORTAL_BRIDGE_SECRET'}
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):raise RuntimeError('Commerce redirects are not allowed during pairing')
+
+
+def probe(values):
+    # Default certificate/hostname verification stays enabled. No proxy from the
+    # shell environment can intercept a secret-bearing pairing probe.
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    request=urllib.request.Request(values['CUSTOMER_COMMERCE_ORIGIN']+'/api/internal/pauk/store-directory?page=0',
+        headers={'X-Pauk-Store-Directory-Key':values['PAUK_STORE_DIRECTORY_KEY'],'Accept':'application/json'})
+    with opener.open(request,timeout=15) as response:
+        body=response.read(1024*1024+1)
+        if response.status!=200 or len(body)>1024*1024:raise RuntimeError('Commerce directory is not ready')
+        directory=json.loads(body)
+        if not isinstance(directory.get('shops'),list) or type(directory.get('total')) is not int:
+            raise RuntimeError('Commerce directory response is incompatible')
+
+
+def runtime_env():
+    pid=int(safety.run('systemctl','show',safety.WEB_UNIT,'-p','MainPID','--value').strip())
+    if pid<=1:raise RuntimeError('Panel web service is not running')
+    with open('/proc/'+str(pid)+'/environ','rb') as process:
+        raw=process.read(1024*1024+1)
+    if len(raw)>1024*1024:raise RuntimeError('Panel environment is unexpectedly large')
+    return dict(item.decode().split('=',1) for item in raw.split(b'\0') if b'=' in item)
+
+
+def probe_runtime(values):
+    """Use the actual web executable, UID and trust configuration before writing.
+
+    A system-Python HTTPS success does not prove that Node trusts the same CA.
+    No secret appears in command arguments, diagnostics or the probe result.
+    """
+    pid=int(safety.run('systemctl','show',safety.WEB_UNIT,'-p','MainPID','--value').strip())
+    if pid<=1:raise RuntimeError('Panel web service is not running')
+    process=Path('/proc/'+str(pid));owner=process.stat()
+    executable=(process/'exe').resolve(strict=True)
+    if executable.name!='node':raise RuntimeError('Pairing requires the standard installed Node web runtime')
+    env=runtime_env()|values
+    script=b"""const run=async()=>{
+const r=await fetch(process.env.CUSTOMER_COMMERCE_ORIGIN+'/api/internal/pauk/store-directory?page=0',{
+headers:{'X-Pauk-Store-Directory-Key':process.env.PAUK_STORE_DIRECTORY_KEY,Accept:'application/json'},
+redirect:'error',signal:AbortSignal.timeout(12000)});
+if(!r.ok)throw Error('status');
+const reader=r.body.getReader();let bytes=0,chunks=[];
+try{while(true){const p=await reader.read();if(p.done)break;bytes+=p.value.length;
+if(bytes>1048576){await reader.cancel();throw Error('size');}chunks.push(p.value);}}
+finally{reader.releaseLock();}
+const d=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+if(!Array.isArray(d.shops)||!Number.isInteger(d.total))throw Error('directory');
+console.log(JSON.stringify({ok:true}));};
+run().catch(()=>{process.exitCode=1;});
+"""
+    result=subprocess.run([str(executable),'-'],input=script,env=env,cwd='/',
+        user=owner.st_uid,group=owner.st_gid,extra_groups=[],
+        stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=20)
+    if result.returncode or result.stdout.strip()!=b'{"ok":true}':
+        raise RuntimeError('The panel Node runtime could not verify the commerce HTTPS connection; check its certificate chain and DNS')
+
+
+def validate_input(path):
+    if path.resolve().is_relative_to(ROOT):raise RuntimeError('Keep pairing secrets outside the source checkout')
+    raw=safety.read_file(path,limit=16384)
+    if path.stat().st_mode&0o777!=0o600:raise RuntimeError('Private pairing input requires mode0600')
+    data=json.loads(raw)
+    if (not isinstance(data,dict) or set(data)!={'schema','panel_origin','commerce_origin','PAUK_STORE_DIRECTORY_KEY','CUSTOMER_PORTAL_BRIDGE_SECRET'}
+            or type(data['schema']) is not int or data['schema']!=1):
+        raise RuntimeError('Use the private panel-pairing.json generated by the commerce installer')
+    panel=config.origin(data['panel_origin']);commerce=config.origin(data['commerce_origin'])
+    if panel==commerce:raise RuntimeError('Commerce and panel need separate HTTPS origins')
+    for key in ['PAUK_STORE_DIRECTORY_KEY','CUSTOMER_PORTAL_BRIDGE_SECRET']:
+        if not isinstance(data[key],str) or not re.fullmatch(r'[A-Za-z0-9_-]{43,128}',data[key]):
+            raise RuntimeError('Invalid private pairing credential format')
+    values={key:data[key] for key in KEYS if key!='CUSTOMER_COMMERCE_ORIGIN'}
+    values['CUSTOMER_COMMERCE_ORIGIN']=commerce
+    current=runtime_env()
+    if config.origin(current.get('VPN_PLATFORM_PUBLIC_URL',''))!=panel:
+        raise RuntimeError('Pairing belongs to a different native panel')
+    if any(current.get(key) and current[key]!=value for key,value in values.items()):
+        raise RuntimeError('A different commerce connection is already configured; it was preserved')
+    return values
+
+
+def verify(values):
+    safety.ready('0.12.113',upgraded=True)
+    if values is not None:
+        current=runtime_env()
+        if any(current.get(k)!=v for k,v in values.items()):
+            raise RuntimeError('Effective web configuration did not accept pairing')
+        probe(values);probe_runtime(values)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',choices=['check','apply','recover'])
+    parser.add_argument('--input',type=Path,help='Private panel-pairing.json transferred from the commerce host')
+    parser.add_argument('--with-activity', action='store_true',
+                        help='After apply, enable subscription history for the confirmed native shop')
+    parser.add_argument('--receiver-sha256', help='Public activity capability digest of an existing vault receiver')
+    parser.add_argument('--legacy-history', help='Pinned legacy_history from stage-legacy for the new native observer')
+    args=parser.parse_args()
+    if os.geteuid()!=0:parser.error('Run as root on the native panel host')
+    if args.action!='recover' and not args.input:parser.error('--input is required for check/apply')
+    if args.with_activity and args.action!='apply':
+        parser.error('--with-activity requires apply')
+    if args.legacy_history is not None and (not args.with_activity or
+            not re.fullmatch(r'[0-9a-f]{64}\.[0-9a-f]{64}',args.legacy_history)):
+        parser.error('--legacy-history requires --with-activity and the exact staging result')
+    if args.receiver_sha256 is not None and (not args.with_activity or
+            not re.fullmatch('[a-f0-9]{64}',args.receiver_sha256)):
+        parser.error('--receiver-sha256 requires --with-activity and a SHA256 digest')
+    os.umask(0o077)
+    with safety.lock(Path('/run/lock/pauk-0113-upgrade.lock')):
+        with safety.lock(Path('/run/lock/vpn-platform-backup.lock')):
+            native.LocalAPI()
+            worker=pairing.Pairing(safety,Path('/var/lib/vpn-platform/commerce-pairing/setup.json'),
+                Path('/etc/vpn-platform/commerce-bridge.env'),
+                Path('/etc/systemd/system/vpn-platform-web.service.d/zzzz-pauk-commerce.conf'),
+                safety.PENDING,safety.run,verify)
+            if args.action=='recover':result=worker.recover()
+            else:
+                values=validate_input(args.input)
+                if args.action=='check':
+                    worker.check(values);probe(values);probe_runtime(values)
+                    result={'status':'compatible','changed':False}
+                else:
+                    probe(values);probe_runtime(values)
+                    try:result=worker.apply(values)
+                    except Exception:
+                        # A foreign marker/file must never be removed by a
+                        # failed operation. Recovery rechecks exact ownership.
+                        worker.recover()
+                        raise
+    # Pairing has its own complete receipt. Release its locks first and never
+    # undo it when an independent activity check needs operator attention.
+    if args.with_activity:
+        command=[sys.executable,'-I','-B',str(ROOT/'tools/subscription-activity.py'),'install']
+        if args.receiver_sha256:
+            command.extend(['--receiver-sha256',args.receiver_sha256])
+        if args.legacy_history:
+            command.extend(['--legacy-history',args.legacy_history])
+        completed=subprocess.run(command,stdout=subprocess.PIPE)
+        if completed.returncode:
+            raise RuntimeError('Shop connected. Resume history setup with tools/subscription-activity.py install '
+                               'and the same history and receiver options.')
+        result['activity']=json.loads(completed.stdout)
+    print(json.dumps(result))
+
+
+if __name__=='__main__':
+    try:main()
+    except RuntimeError as error:
+        print(str(error),file=sys.stderr);raise SystemExit(1) from None
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired):
+        print('Panel pairing did not complete. Inspect its private journal; do not remove pending markers.',file=sys.stderr)
+        raise SystemExit(1) from None
