@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { acceptsPanelSession, bindWorkshop, clearWorkshop, waitingForPanel } from "@/lib/workshop";
 import { authRetryAfter } from "@/lib/auth-budget";
 import type { AdminAccount, AdminSession, AdminRole } from "@/lib/admin-types";
 
@@ -47,6 +48,7 @@ function webSession(session: AdminSession): WebSession {
 }
 
 export async function loginAdmin(username: string, password: string, factor = ""): Promise<WebSession | null> {
+  if (!await waitingForPanel()) return null;
   if (authRetryAfter("admin", await headers())) redirect("/login?error=rate_limit");
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(username) || !password || Buffer.byteLength(password) > 1024 || factor.length > 64) return null;
   try {
@@ -57,6 +59,7 @@ export async function loginAdmin(username: string, password: string, factor = ""
     if (!SESSION_PATTERN.test(result.session_token)) return null;
     const session = webSession(result.session);
     const store = await cookies();
+    if (!bindWorkshop(store, result.session_token, session.exp)) return null;
     store.set(COOKIE_NAME, result.session_token, {
       httpOnly: true, secure: true, sameSite: "strict", path: "/",
       expires: new Date(session.exp * 1000), maxAge: Math.max(0, Math.min(TTL, Math.floor(session.exp - Date.now() / 1000))),
@@ -94,7 +97,10 @@ const authenticateToken = cache(async (token: string | undefined): Promise<Authe
 });
 
 async function readAuthentication(): Promise<Authentication | null> {
-  return authenticateToken((await cookies()).get(COOKIE_NAME)?.value);
+  const store = await cookies();
+  const token = store.get(COOKIE_NAME)?.value;
+  if (!acceptsPanelSession(store, token)) return null;
+  return authenticateToken(token);
 }
 
 // A fresh password+factor proof minted this replacement in the same database
@@ -102,6 +108,7 @@ async function readAuthentication(): Promise<Authentication | null> {
 export async function replacePersonalSession(token: string, value: AdminSession) {
   if (!SESSION_PATTERN.test(token)) throw new Error("Invalid personal session");
   const session = webSession(value), store = await cookies();
+  if (!bindWorkshop(store, token, session.exp, store.get(COOKIE_NAME)?.value)) redirect("/login");
   store.set(COOKIE_NAME, token, { httpOnly: true, secure: true, sameSite: "strict", path: "/", expires: new Date(session.exp * 1000), maxAge: Math.max(0, Math.min(TTL, Math.floor(session.exp - Date.now() / 1000))) });
 }
 
@@ -125,4 +132,5 @@ export async function destroySession() {
     if (token && SESSION_PATTERN.test(token)) await authRequest("/api/v1/admin/logout", token, {});
   } catch { /* Local logout must remain possible during a Control Plane outage. */ }
   store.delete(COOKIE_NAME);
+  clearWorkshop(store);
 }

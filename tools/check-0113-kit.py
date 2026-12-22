@@ -11,10 +11,10 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 DIST = 'distribution/0.12.113/'
 WEB = 'checkpoints/pauk-0.12.113/web/'
-DOCS = """INSTALL WEB-UPDATE PANEL-TLS COMMERCE COMMERCE-TLS COMMERCE-UPDATE COMMERCE-NATIVE
+DOCS = """INSTALL WORKSHOP WEB-UPDATE PANEL-TLS COMMERCE COMMERCE-TLS COMMERCE-UPDATE COMMERCE-NATIVE
 COMMERCE-BACKUPS BACKUP-HEALTH BACKUP-REFERENCES NATIVE-BACKUPS SELLER-CABINETS SELLER-LINKS
 VAULT-PAIR VAULT-PEERS VAULT-PREPARE OBSERVER OBSERVER-MIGRATION""".split()
-COMMANDS = """0103-database 0103-upgrade 0113-install 0113-update commerce commerce-backup
+COMMANDS = """workshop-access 0103-database 0103-upgrade 0113-install 0113-update commerce commerce-backup
 commerce-native commerce-pair commerce-tls commerce-update backup-health native-backup panel-tls
 seller-links subscription-activity vault remnawave/build-web remnawave/update
 check-0113-kit test-0113-kit test-commerce-renewal test-panel-tls test-commerce-tls""".split()
@@ -26,7 +26,7 @@ platform-backup-boundary platform-backup-isolated-companions vault_bootstrap vau
 vault_revision historical/account_map-0.1.0 historical/backup_companions-0.1.4
 historical/platform-backup-companions historical/native_companions-ef49""".split()
 MANIFESTS = (
-    ('web-manifest.json', '0.12.113', WEB, 'bytes', 300),
+    ('web-manifest.json', '0.12.113', WEB, 'bytes', 306),
     ('commerce-bot/source-manifest.json', '2.1.26', DIST+'commerce-bot/', 'size', 147),
     ('backup/source-manifest.json', '0.2.3', DIST+'backup/', 'size', 21),
     ('observer-source.json', '0.2.0', '', None, 53),
@@ -84,7 +84,9 @@ def manifest(root, spec):
 
 
 INSTALL_MAP = DIST + 'install-inputs.json'
-INSTALL_SHA = '7837c800a54e14cdf0ac9f10a5c4fc20c4d1d7b773219cacb5de19c953f9cb9a'
+INSTALL_SHA = 'ee3862d02c961880d5fe4e3950a6f0a124faf1114c5bd8dd2381b37fbfa7d5c8'
+# Release packaging receipt. No local builder or private files are needed.
+M56_INPUT_SHA = '1cd33de886bd9abcf6850c7cdda8a61d91fbd5cc573ec146443f8cfe42148cc6'
 BASE_WEB = 'checkpoints/pauk-0.12.103/web/'
 BASE_DIST = 'distribution/0.12.103/'
 

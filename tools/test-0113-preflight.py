@@ -52,7 +52,7 @@ class InputTests(unittest.TestCase):
     def test_published_base(self):
         manifest = json.loads((self.root/KIT.INSTALL_MAP).read_bytes())
         self.assertEqual(len(manifest['foundation']), 290)
-        self.assertEqual(len(manifest['common']), 24)
+        self.assertEqual(len(manifest['common']), 26)
         self.assertEqual(self.full, self.inputs())
         self.assertEqual(set(self.inputs(False)), set(manifest['common']) | {KIT.INSTALL_MAP})
         for prefix, doc, parts in (

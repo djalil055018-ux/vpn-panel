@@ -1,6 +1,7 @@
 {
   "base": "67e0bce6d53374a980c28bd5aee25efb95ba95b3",
   "common": {
+    "distribution/0.12.113/WORKSHOP.md": "fa9c476bc2623e7a9756aa4365ae333c3c5feb0b6306452e25b59656229359dc",
     "distribution/0.12.113/support/backup_companions.py": "09a226e0c612150d71e51cce4a9d2704308bc0ed59290636c7365aac5eae9ac0",
     "distribution/0.12.113/support/backup_health.py": "8825ffc4b63c61cdc8159824f43016bcf57177ddf49a13c9de3112f339d2f392",
     "distribution/0.12.113/support/backup_health_recover.py": "c93eaa6ec0eb949ed8dff644ebcf36485ff990c52940747c19029cde259ffff9",
@@ -17,14 +18,15 @@
     "distribution/0.12.113/support/platform-backup-isolated-companions.py": "4ad87c1fd998fe14317841fe5cdc352983856ed24775cdb3041f7fb864b50245",
     "distribution/0.12.113/support/platform-backup-isolated-public.py": "897ff1743bf0f0ebb42540177a9c9d8b78209fd8ba458f35d9e7b15a140719ff",
     "distribution/0.12.113/support/postgres_reference.py": "f1698719a359b76acc6aa7a48a21463ceac7f32f04c1845fb798180757cc30de",
-    "distribution/0.12.113/web-manifest.json": "b999404ea57af255bee72d1f80ff29aefab9efd7bacfb9e79ef83b500ccefcb9",
+    "distribution/0.12.113/web-manifest.json": "4de3bcff8f3349a11c4f7dee2ad70d57a2c5cccc0dd13c119a9a21d9b35b5b8f",
     "install-0.12.113.sh": "20a8f72018478b8459a150fed0619b6c96a0b8f769d587bb1ac0b36951151229",
     "tools/0103-database.py": "9ebbb7becc6737cbd50439a32b0b75e093b85b992d8e38d756c7d798a3b043e5",
     "tools/0113-install.py": "a253d99d0e4f02a420fbdef7ac3ad1b6a39537df2ca2d1f6b8419e2f25a5eb3c",
     "tools/0113-update.py": "7301bdb6aea1d7d99632bd2e1d5d50351f46e66d3076dde351e5f345837d27e5",
     "tools/backup-health.py": "5384aad6721777e36883741f045bc686503939cd84d01b398ed514bbf84a92b9",
     "tools/native-backup.py": "b3957fe3fea90ff0b497e81c2291dc0bc469496b58f9cce5831e8884683caea7",
-    "tools/remnawave/build-web.py": "77bf92719f6ccb2ee492f7ff828b287eb243f72a8d77a2452383e24cbf4875e7"
+    "tools/remnawave/build-web.py": "77bf92719f6ccb2ee492f7ff828b287eb243f72a8d77a2452383e24cbf4875e7",
+    "tools/workshop-access.py": "543dd4d81fa0389a95198063e857e6bfda1238ef668dfbc4f14b7932d8e33f59"
   },
   "controller": "0.1.178",
   "foundation": {

@@ -17,12 +17,21 @@ import {
   ru,
 } from "@/lib/i18n/ru";
 
+import { WorkshopGate, workshopMetadata } from "@/app/workshop-gate";
+import { waitingForPanel } from "@/lib/workshop";
+
+export async function generateMetadata() {
+  return await waitingForPanel() ? {} : workshopMetadata;
+}
+
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams:
     Promise<{
       error?: string;
+      access?: string;
+      notice?: string;
       changed?: string;
       mfa_disabled?: string;
     }>;
@@ -36,6 +45,10 @@ export default async function LoginPage({
 
   const query =
     await searchParams;
+
+  if (!await waitingForPanel()) {
+    return <WorkshopGate staff={query.access === "1"} notice={query.notice} />;
+  }
 
   return (
     <main className="login-screen pauk-login">
@@ -68,6 +81,7 @@ export default async function LoginPage({
         <form
           action={loginAction}
           className="login-form"
+          data-workshop-capable="v1"
         >
           <label>
             {ru.auth.username}
@@ -77,7 +91,10 @@ export default async function LoginPage({
               autoComplete="username"
               required
               maxLength={64}
-              defaultValue="admin"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
             />
           </label>
 
@@ -90,7 +107,6 @@ export default async function LoginPage({
               autoComplete="current-password"
               maxLength={1024}
               required
-              autoFocus
             />
           </label>
 

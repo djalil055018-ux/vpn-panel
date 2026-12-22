@@ -28,6 +28,10 @@
       "bytes": 1035,
       "sha256": "b614b9bf183925957661ac851498fe1d8029fd43a62fbfed86f9e2624a57e7cf"
     },
+    "public/mark-workshop.svg": {
+      "bytes": 312,
+      "sha256": "c2ca88d1e54429ef17950609285120de23c0916801285e704f340a3f847747e8"
+    },
     "public/next.svg": {
       "bytes": 1375,
       "sha256": "55995dfad6ecb4945a1e856ddca03c5e16aa5bf13fd21b4df6a74ae79357bcfc"
@@ -43,6 +47,10 @@
     "public/window.svg": {
       "bytes": 385,
       "sha256": "644768c4aaeb4767bce293344eeb0c125fb804a94d801440424072202d85e3a1"
+    },
+    "public/workshop.webp": {
+      "bytes": 317736,
+      "sha256": "f1c858b21edb96599309faa5330211ac9426cf8a271b6cf254478e5ebd7a341d"
     },
     "src/app/(console)/access-plans/page.tsx": {
       "bytes": 2522,
@@ -317,8 +325,8 @@
       "sha256": "36e27ebe86a3d2b0aa737d153f22e99c6d720632b75f2e2b0812829934f8b72e"
     },
     "src/app/login/page.tsx": {
-      "bytes": 3254,
-      "sha256": "96c69fc5f31815efd13887e2677d66e0ece71b4750c28d668f340fdb3f77fe4e"
+      "bytes": 3763,
+      "sha256": "39b189d3c2dc68288a5a2bf6605416687bcef58e3361149f619baba9cec8b6e4"
     },
     "src/app/monitor/page.tsx": {
       "bytes": 4974,
@@ -357,8 +365,8 @@
       "sha256": "2e35f3b1822b84bfffb86923b3f78fa56c4f32529123a450bf67c0b082d3ee57"
     },
     "src/app/page.tsx": {
-      "bytes": 111,
-      "sha256": "220db073f090cdeef27b4c28193a49904ee52fff16213b1d8bdadca0df000a12"
+      "bytes": 631,
+      "sha256": "e89ead2b62d7edca35b63f617fb03e380d2788369e22a5f61262043b60776794"
     },
     "src/app/partners/stores/[id]/api/[...path]/route.ts": {
       "bytes": 4053,
@@ -519,6 +527,18 @@
     "src/app/wireguard-setup-actions.ts": {
       "bytes": 1984,
       "sha256": "5390322d8190a56f4daa1aed48660e41e315df86f043bbb4efe0223d8727df5f"
+    },
+    "src/app/workshop-actions.ts": {
+      "bytes": 829,
+      "sha256": "582a7fd7cce0f094ad39722a8f3fe8a0d67a106d5173913806e460ec57164990"
+    },
+    "src/app/workshop-gate.tsx": {
+      "bytes": 8147,
+      "sha256": "ac76f3fa7747fcd4a3e156b18b62f2fb528f7b64d197450e6d2e5d18fdc7596b"
+    },
+    "src/app/workshop.css": {
+      "bytes": 7362,
+      "sha256": "0e7e8408bd2c7c469a122d72f6f59d69d4a2ad53903cc6bf4a3c3a4b6a4afa84"
     },
     "src/app/xray-setup-actions.ts": {
       "bytes": 1804,
@@ -897,8 +917,8 @@
       "sha256": "7673d79610f736ffe6802e998acfefba757cd359d866a4365e4e0849056bf57c"
     },
     "src/lib/auth.ts": {
-      "bytes": 6876,
-      "sha256": "25756b0d17f6a98489664b3a1f0c645704322f960b80aa9a06da699fd651e9df"
+      "bytes": 7329,
+      "sha256": "d7bb915f26b7b47c7acbd8fa14ac99663df71fd4a4847b6d346ef65babbf9373"
     },
     "src/lib/auto-profile-refresh.ts": {
       "bytes": 628,
@@ -1139,6 +1159,10 @@
     "src/lib/webhook-values.ts": {
       "bytes": 891,
       "sha256": "0b622c123fee20fab57c1b5091b1c739d8d9738d09e15067cfbe00c6a9c7c5d2"
+    },
+    "src/lib/workshop.ts": {
+      "bytes": 5188,
+      "sha256": "bd67fdce41a4074f43b9692902fbbd20f39fa46b0fe374d782f1ebb04af410f1"
     },
     "src/proxy.ts": {
       "bytes": 809,
