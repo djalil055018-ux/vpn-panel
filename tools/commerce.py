@@ -100,7 +100,7 @@ def source_digest(source=SOURCE):
         if path.is_file() and rel.as_posix() != "source-manifest.json":
             raw = path.read_bytes()
             actual[path.relative_to(source).as_posix()] = {"size": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
-    if data.get("version") != "2.1.26" or data.get("files") != actual:
+    if data.get("version") != "2.1.27" or data.get("files") != actual:
         raise RuntimeError("Commerce source differs from its release manifest")
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -250,6 +250,7 @@ def prepare(args):
     digest = source_digest()
     if STATE.exists():
         state = private_json(STATE)
+        require_release(state)
         if state.get("input_sha256") != desired or state.get("source_sha256") != digest:
             raise RuntimeError("Existing commerce configuration/release preserved. Use its explicit configuration/update workflow")
         if state["phase"] not in {"preparing", "configured", "built", "prepared", "starting", "ready"}:
@@ -271,7 +272,7 @@ def prepare(args):
         own_project("not-an-existing-installation")
         state = {"schema": 1, "nonce": secrets.token_hex(24), "project": PROJECT, "phase": "preparing",
                  "input_sha256": desired, "source_sha256": digest, "public_origin": values["PUBLIC_BASE_URL"],
-                 "panel_origin": values["VPN_PLATFORM_BASE_URL"], "version": "2.1.26",
+                 "panel_origin": values["VPN_PLATFORM_BASE_URL"], "version": "2.1.27",
                  "subscription_activity_proxy": True}
         # The ownership journal is durable before any other managed path is created.
         safety.atomic_json(STATE, state)
@@ -307,7 +308,7 @@ def prepare(args):
         raise RuntimeError("Copied release differs from the source manifest")
     for path in [copied, *copied.rglob("*")]:
         path.chmod(0o755 if path.is_dir() else 0o644)
-    image = "pauk-commerce-bot:2.1.26-" + digest[:12]
+    image = "pauk-commerce-bot:2.1.27-" + digest[:12]
     print("Building independent non-root commerce image...", flush=True)
     if subprocess.run(["docker", "image", "inspect", image], capture_output=True, timeout=15).returncode:
         run("docker", "build", "--label", "org.pauk.source-manifest=" + digest, "-t", image,
@@ -420,7 +421,7 @@ def health(state):
         value = json.loads(response.read(16384))
     finally:
         connection.close()
-    if response.status != 200 or value.get("status") != "ok" or value.get("version") != "2.1.26":
+    if response.status != 200 or value.get("status") != "ok" or value.get("version") != "2.1.27":
         raise RuntimeError("Commerce readiness checks failed")
     return value
 
@@ -532,7 +533,13 @@ WantedBy=multi-user.target
     runtime.validate(plan);health(state)
 
 
+def require_release(state):
+    if state.get("version") != "2.1.27":
+        raise RuntimeError("Commerce release mismatch. Use the kit matching the installed bot version.")
+
+
 def start(state):
+    require_release(state)
     if state["phase"] not in {"prepared", "starting", "ready"}:
         raise RuntimeError("Preparation is incomplete; inspect its durable journal before continuing")
     saved_environment(state, None)
@@ -543,7 +550,7 @@ def start(state):
         run('python3',str(ROOT/'tools/backup-health.py'),'install','--layout','commerce',timeout=1100)
         module('commerce_local_backups',ROOT/'tools/commerce-backup.py').ensure(state)
         confirm_runtime_unit()
-        print(json.dumps({"status": "ready", "version": "2.1.26", "already_installed": True}))
+        print(json.dumps({"status": "ready", "version": "2.1.27", "already_installed": True}))
         return
     save(state, "starting")
     compose(state, "up", "-d", "--no-build", "--wait", "--wait-timeout", "150", timeout=180)
@@ -555,7 +562,7 @@ def start(state):
     run('python3',str(ROOT/'tools/backup-health.py'),'install','--layout','commerce',timeout=1100)
     module('commerce_local_backups',ROOT/'tools/commerce-backup.py').ensure(state)
     confirm_runtime_unit()
-    print(json.dumps({"status": "ready", "version": "2.1.26", "public_origin": state["public_origin"],
+    print(json.dumps({"status": "ready", "version": "2.1.27", "public_origin": state["public_origin"],
                       "pairing_file": str(ENV / "panel-pairing.json"), "application_uid": 10001}))
 
 
@@ -586,6 +593,7 @@ def main():
                 print(json.dumps({"phase": state["phase"], "public_origin": state["public_origin"], "secrets_printed": False}))
         else:
             state = private_json(STATE)
+            require_release(state)
             if args.command == "start":
                 start(state)
             elif args.command in {'tls-status','tls-enable-renewal'}:

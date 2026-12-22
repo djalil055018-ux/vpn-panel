@@ -54,15 +54,31 @@ def shop_json(profile):
 
 
 def register_seller_routes(app: FastAPI,bot,provider):
+    from app.web.store_channels import register_channels
+    from app.models.reseller_cabinet import SELLER_ACTIVE_STATUSES
+    from app.models.store_channels import StoreChannel
+    register_channels(app)
     from app.services.reseller_pricing import catalog_for_shop, update_shop_price, seller_sales_page
     bot_username=None
 
-    async def public_shop(profile):
+    async def public_shop(session,profile):
         nonlocal bot_username
+        if profile.status not in SELLER_ACTIVE_STATUSES:
+            return shop_json(profile)
+        published=await session_for_shop(session,profile.id)
+        if published:
+            return {**shop_json(profile),'purchase_url':published}
         if bot_username is None:
             try:bot_username=(await asyncio.wait_for(bot.get_me(),timeout=5)).username
             except Exception:return shop_json(profile)
         return {**shop_json(profile),'purchase_url':f'https://t.me/{bot_username}?start=store_{profile.slug}'}
+
+    async def session_for_shop(session,profile_id):
+        from app.services.store_channels import USERNAME
+        row=await session.get(StoreChannel,profile_id)
+        if row and row.bot_status=='ACTIVE' and USERNAME.fullmatch(row.bot_username or ''):
+            return 'https://t.me/'+row.bot_username
+        return None
 
     @app.get('/api/internal/pauk/seller-admin/by-slug/{slug}',include_in_schema=False)
     async def admin_slug(slug: str,response: Response,x_pauk_store_directory_key: str=Header(default='')):
@@ -78,8 +94,9 @@ def register_seller_routes(app: FastAPI,bot,provider):
     async def admin_price(profile_id: int,plan_id: int,body: OwnerPriceRequest,response: Response,x_pauk_store_directory_key: str=Header(default='')):
         require_directory_key(x_pauk_store_directory_key);response.headers['Cache-Control']='private, no-store'
         async with SessionFactory() as session:
-            profile=await session.get(ResellerProfile,profile_id)
+            profile=await session.scalar(select(ResellerProfile).where(ResellerProfile.id==profile_id).with_for_update())
             if not profile:raise HTTPException(404,'Магазин не найден')
+            if profile.status=='ARCHIVED':raise HTTPException(409,'Магазин в архиве')
             await update_shop_price(session,profile,plan_id,body.price_rub,body.price_stars,body.version,
                 owner_account_id=str(body.owner_account_id))
             return {'saved':True,'plans':await catalog_for_shop(session,profile),'actor':'owner'}
@@ -103,14 +120,14 @@ def register_seller_routes(app: FastAPI,bot,provider):
             result=await claim_challenge(session,body.id,x_pauk_seller_claim)
             if result is None:return {'pending':True}
             token,profile=result
-            return {'pending':False,'access_token':token,'shop':await public_shop(profile)}
+            return {'pending':False,'access_token':token,'shop':await public_shop(session,profile)}
 
     @app.get('/api/internal/pauk/seller/session',include_in_schema=False)
     async def identity(response: Response,slug: str | None=None,authorization: str | None=Header(default=None),x_pauk_store_directory_key: str=Header(default='')):
         require_directory_key(x_pauk_store_directory_key);response.headers['Cache-Control']='private, no-store'
         async with SessionFactory() as session:
             login,profile=await authorized_seller(session,authorization,slug=slug)
-            return {'shop':await public_shop(profile),'expires_at':login.expires_at}
+            return {'shop':await public_shop(session,profile),'expires_at':login.expires_at}
 
     @app.post('/api/internal/pauk/seller/logout',include_in_schema=False)
     async def logout(response: Response,authorization: str | None=Header(default=None),x_pauk_store_directory_key: str=Header(default='')):
@@ -125,7 +142,7 @@ def register_seller_routes(app: FastAPI,bot,provider):
         require_directory_key(x_pauk_store_directory_key);response.headers['Cache-Control']='private, no-store'
         async with SessionFactory() as session:
             _,profile=await authorized_seller(session,authorization)
-            rows,total=await client_page(session,profile,page,25)
+            rows,total=await client_page(session,profile,page,25,include_web=True)
             accounts,dates=await client_details(session,profile,customer_ids_on_page=[row.id for row in rows])
             limit=asyncio.Semaphore(8)
             async def summary(account):
@@ -133,7 +150,7 @@ def register_seller_routes(app: FastAPI,bot,provider):
                     try:return await asyncio.wait_for(account_summary(provider,account),timeout=3)
                     except Exception:return {'account_id':str(account.remnawave_user_id),'name':account.remnawave_username,'status':None,'expires_at':None,'device_limit':None,'source':account.source}
             async def serialize(row):
-                return {'id':row.id,'telegram_id':str(row.telegram_id),'username':row.username,
+                return {'id':row.id,'telegram_id':str(row.telegram_id) if row.telegram_id else None,'email':getattr(row,'email',None),'username':row.username,
                     'name':' '.join(part for part in (row.first_name,row.last_name) if part),
                     'referred_at':dates.get(row.id),'subscriptions':await asyncio.gather(*(summary(account) for account in accounts.get(row.id,[])))}
             try:result=await asyncio.wait_for(asyncio.gather(*(serialize(row) for row in rows)),timeout=7)
@@ -169,7 +186,7 @@ def register_seller_routes(app: FastAPI,bot,provider):
             profile=await session.get(ResellerProfile,profile_id)
             if not profile:raise HTTPException(404,'Магазин не найден')
             owner=await session.get(TelegramUser,profile.owner_user_id)
-            return {'shop':{**(await public_shop(profile)),'telegram_id':str(owner.telegram_id)},
+            return {'shop':{**(await public_shop(session,profile)),'telegram_id':str(owner.telegram_id)},
                     'plans':await catalog_for_shop(session,profile),'report':await seller_sales_page(session,profile,page)}
 
     @app.post('/api/internal/pauk/seller-admin',include_in_schema=False)
@@ -200,6 +217,7 @@ def register_seller_routes(app: FastAPI,bot,provider):
         async with SessionFactory() as session:
             profile=await session.scalar(select(ResellerProfile).where(ResellerProfile.id==profile_id).with_for_update())
             if not profile:raise HTTPException(404,'Магазин не найден')
+            if profile.status=='ARCHIVED':raise HTTPException(409,'Магазин в архиве')
             before={'status':profile.status};profile.status=body.status;profile.reviewed_at=now()
             if body.status=='ACTIVE':
                 from app.models.store import StorePolicy

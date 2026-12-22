@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT/'distribution/0.12.113'
 SUPPORT = DIST/'support'
-PIN = '9b5cc671e3a1f3edc2e8630d4412d3c3e784d4edcb8eac18fc750da85d26196c'
+PIN = '2fa1e5b949f5e1f884c8c5bf8f58d22a8b5a5cbd34818562a1479dd8eeeaaa9e'
 sys.dont_write_bytecode = True
 
 

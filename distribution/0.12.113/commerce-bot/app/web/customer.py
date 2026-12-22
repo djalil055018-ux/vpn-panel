@@ -102,7 +102,14 @@ class CustomerRoute(APIRoute):
         async def wrapped(request):
             if not get_settings().web_portal_enabled:
                 raise HTTPException(404, "Кабинет отключён")
-            key = hashlib.sha256(request.headers.get("authorization", "").encode()).digest()
+            if request.url.path.startswith("/api/web/email/shops/"):
+                # The public catalogue has no account session. Budget each visitor
+                # independently using the authenticated customer portal bridge.
+                from app.services.request_identity import rate_limit_identity
+                visitor = rate_limit_identity(request, "catalogue", bridge_secret=get_settings().customer_portal_bridge_secret)
+                key = hashlib.sha256(visitor.encode()).digest()
+            else:
+                key = hashlib.sha256(request.headers.get("authorization", "").encode()).digest()
             now = time.monotonic()
             window = self.windows.setdefault(key, deque())
             self.windows.move_to_end(key)
@@ -501,7 +508,7 @@ def register_customer_routes(app, bot, provider):
             me = await bot.get_me()
             shop = await session.scalar(select(ResellerProfile).where(ResellerProfile.owner_user_id == user.id))
             withdrawals = (await session.scalars(select(AffiliateWithdrawal).where(AffiliateWithdrawal.referrer_user_id == user.id).order_by(AffiliateWithdrawal.id.desc()).limit(30))).all()
-            return {"link": f"https://t.me/{me.username}?start=ref_{code.code}", "invited": invited,
+            return {"link": "" if shop and shop.status == "ARCHIVED" else f"https://t.me/{me.username}?start=ref_{code.code}", "invited": invited,
                     "rewarded": rewarded, "pending_days": pending, "fee_bps": cfg.platform_fee_bps,
                     "share_bps": cfg.partner_share_bps, "hold_days": cfg.hold_days,
                     "balances": [asdict(await affiliate_balance(session, referrer_user_id=user.id, currency=c)) for c in ("RUB", "XTR")],
@@ -526,7 +533,10 @@ def register_customer_routes(app, bot, provider):
     async def shop(payload: Shop, authorization: str | None = Header(default=None)):
         async with customer_session(authorization, write=True) as (session, _, user):
             await require_affiliate(session)
-            row = await create_or_update_reseller_profile(session, owner=user, store_name=payload.name)
+            try:
+                row = await create_or_update_reseller_profile(session, owner=user, store_name=payload.name)
+            except ValueError as exc:
+                raise HTTPException(409, str(exc)) from exc
             return {"name": row.store_name, "status": row.status}
 
     app.include_router(router)

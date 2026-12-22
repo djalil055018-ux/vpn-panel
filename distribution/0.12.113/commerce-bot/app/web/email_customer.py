@@ -6,8 +6,11 @@ from app.services.payment_cancellation import can_cancel_payment,cancel_payment
 import hashlib
 import json
 from uuid import UUID
+from typing import Annotated
 from urllib.parse import urlsplit
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Response
+from app.db.session import SessionFactory
+from app.services.web_storefront import (check_price, plan_json, scoped_orders, shop_plans, storefront, subscriptions_by_shop)
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from app.core.config import get_settings
@@ -25,6 +28,13 @@ from app.services.devices import (apply_native_device_purchase, create_native_de
 from app.web.customer import CustomerRoute, Checkout, SubscriptionProof, NativeDevices, NativeExtraDevice, DeleteSubscription, CancelPayment, account_json, described_order_json
 
 
+ShopHeader = Annotated[str | None, Header(alias="X-Pauk-Shop", pattern=r"^[A-Za-z0-9_-]{1,40}$")]
+
+
+class EmailCheckout(Checkout):
+    quoted_rub: int | None = Field(default=None, gt=0, strict=True)
+
+
 class ExtraDeviceRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     request_key: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
@@ -40,7 +50,7 @@ def register_email_customer_routes(app, provider):
             raise HTTPException(409, "Оплата временно недоступна")
         return gateway
 
-    async def checkout_json(session, order):
+    async def checkout_json(session, order, store=None):
         terms = await session.get(WebCheckout, order.id)
         plan = await session.get(Plan, order.plan_id)
         result = await described_order_json(session, order, plan, kind="web")
@@ -57,13 +67,18 @@ def register_email_customer_routes(app, provider):
             gateway = await gateway_for(session)
         except HTTPException:
             return {**result, "payment_unavailable": True, "payment_unavailable_message": "Этот способ оплаты временно недоступен. Попробуйте позже или обратитесь в поддержку."}
-        destination = urlsplit(settings.customer_portal_public_url or settings.web_portal_public_url)
-        if destination.scheme != "https" or not destination.netloc or destination.username or destination.password:
-            raise HTTPException(503, "Кабинет оплаты не настроен")
+        if store is not None:
+            from app.services.store_channels import shop_url
+            success = shop_url(store.slug) + "?tab=payments"
+        else:
+            destination = urlsplit(settings.customer_portal_public_url or settings.web_portal_public_url)
+            if destination.scheme != "https" or not destination.netloc or destination.username or destination.password:
+                raise HTTPException(503, "Кабинет оплаты не настроен")
+            success = f"{destination.scheme}://{destination.netloc}{destination.path or '/'}"
         result["payment_form"] = {"action": "https://yoomoney.ru/quickpay/confirm", "fields": {
             "receiver": gateway.requisites.strip(), "quickpay-form": "button", "paymentType": "AC",
             "sum": str(order.amount), "label": "web_" + order.public_id,
-            "successURL": f"{destination.scheme}://{destination.netloc}{destination.path or '/'}"}}
+            "successURL": success}}
         return result
 
     async def owned(session, customer, account_id):
@@ -73,17 +88,54 @@ def register_email_customer_routes(app, provider):
         await require_active_subscription(session, account.remnawave_user_id, lock=False)
         return account
 
+    @router.get("/shops/{slug}")
+    async def shop_catalog(slug: str, response: Response):
+        from app.services.seller_auth import SLUG
+        from app.services.store_channels import public_store
+        response.headers["Cache-Control"] = "no-store"
+        if not SLUG.fullmatch(slug):
+            raise HTTPException(404, "Магазин не найден")
+        async with SessionFactory() as session:
+            shop, branding = await public_store(session, slug)
+            visible = {k: branding.get(k) for k in ("slug", "name", "description", "accent", "bot_username")}
+            return {"shop": visible, "plans": [plan_json(p) for p in await shop_plans(session, shop)]}
+
     @router.get("/overview")
-    async def overview(authorization: str | None = Header(default=None)):
+    async def overview(authorization: str | None = Header(default=None), shop_slug: ShopHeader = None):
         async with email_session(authorization) as (session, customer):
-            accounts = (await session.scalars(select(WebVpnAccount).where(WebVpnAccount.web_customer_id == customer.id).order_by(WebVpnAccount.id))).all()
-            plans = (await session.scalars(select(Plan).where(Plan.is_active.is_(True)).order_by(Plan.sort_order, Plan.id))).all()
             from app.services.web_auth import identity_for_customer
             from app.services.reseller_pricing import customer_plans
-            identity=await identity_for_customer(session,customer.id)
-            shop=None
-            if identity and identity.telegram_user_id:plans,shop=await customer_plans(session,identity.telegram_user_id,plans)
-            plans=[p for p in plans if p.price_rub>0]
+            from app.models.affiliate import ResellerProfile
+            from app.services.seller_lifecycle import is_active_seller, ARCHIVED
+            store = await storefront(session, shop_slug)
+            accounts = list(await session.scalars(select(WebVpnAccount).where(
+                WebVpnAccount.web_customer_id == customer.id).order_by(WebVpnAccount.id)))
+            owners = await subscriptions_by_shop(session, [a.remnawave_user_id for a in accounts])
+            shop = store
+            if store:
+                accounts = [a for a in accounts if owners.get(a.remnawave_user_id) == store.id]
+                plans = await shop_plans(session, store)
+            else:
+                plans = list(await session.scalars(select(Plan).where(Plan.is_active.is_(True)).order_by(Plan.sort_order, Plan.id)))
+                identity = await identity_for_customer(session, customer.id)
+                if identity and identity.telegram_user_id:
+                    plans, shop = await customer_plans(session, identity.telegram_user_id, plans)
+            subscriptions = []
+            by_store = {store.id: [plan_json(p) for p in plans]} if store else {}
+            for account in await visible_accounts(session, accounts):
+                row = await account_json(account, provider, session)
+                profile_id = owners.get(account.remnawave_user_id)
+                if profile_id is not None:
+                    seller = store or await session.get(ResellerProfile, profile_id)
+                    if is_active_seller(seller):
+                        if profile_id not in by_store:
+                            by_store[profile_id] = [plan_json(p) for p in await shop_plans(session, seller)]
+                        row.update(shop_name=seller.store_name, renewal_plans=by_store[profile_id])
+                    elif seller and seller.status == ARCHIVED:
+                        row.update(shop_name=None, renewal_plans=[plan_json(p) for p in await shop_plans(session, None)])
+                    else:
+                        row.update(can_renew=False, renewal_plans=[])
+                subscriptions.append(row)
             gateways = []
             try:
                 gateway = await gateway_for(session)
@@ -92,13 +144,12 @@ def register_email_customer_routes(app, provider):
                 pass
             blocked = await sales_block_reason(session)
             cfg = await ensure_device_settings(session)
-            return {"profile": {"name": customer.display_name or "Клиент", "mode": "email","shop_name":shop.store_name if shop else None},
-                "subscriptions": [await account_json(a, provider, session) for a in await visible_accounts(session, accounts)],
-                "plans": [{"id": p.id, "name": p.name, "description": p.description, "days": p.duration_days,
-                    "rub": p.price_rub, "stars": 0, "devices": p.device_limit, "traffic_gb": p.traffic_limit_gb} for p in plans],
+            return {"profile": {"name": customer.display_name or "Клиент", "mode": "email", "shop_name": shop.store_name if shop else None},
+                "subscriptions": subscriptions,
+                "plans": [plan_json(p) for p in plans if p.price_rub > 0],
                 "gateways": gateways, "features": {"sales": not bool(blocked) and bool(gateways), "sales_message": blocked,
                     "trial": False, "trial_days": 0, "devices": cfg.user_device_management_enabled,
-                    "revoke": cfg.user_revoke_enabled, "extra_device": cfg.extra_device_enabled,
+                    "revoke": cfg.user_revoke_enabled, "extra_device": not store and cfg.extra_device_enabled,
                     "extra_device_rub": cfg.extra_device_price_rub, "affiliate": False}}
 
     @router.post("/context")
@@ -110,17 +161,21 @@ def register_email_customer_routes(app, provider):
             return {"kind": "native", "info": info, "can_renew": bool(info.get("expires_at") and info.get("status") in {"active", "expired"})}
 
     @router.post("/orders")
-    async def create_order(payload: Checkout, authorization: str | None = Header(default=None)):
+    async def create_order(payload: EmailCheckout, authorization: str | None = Header(default=None), shop_slug: ShopHeader = None):
         if payload.gateway != "YOOMONEY_RUB" or (payload.subscription_token and payload.account_id):
             raise HTTPException(422, "Выберите способ оплаты и одну подписку")
         try:
             request_key = str(UUID(payload.request_key))
         except ValueError:
             raise HTTPException(422, "Обновите страницу") from None
-        fingerprint = hashlib.sha256(json.dumps(payload.model_dump(exclude={"request_key"}), sort_keys=True).encode()).hexdigest()
+        fields = payload.model_dump(exclude={"request_key", "quoted_rub"})
+        if shop_slug is not None:
+            fields["quoted_rub"] = payload.quoted_rub
+        fingerprint = hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
         async with email_session(authorization, write=True) as (session, customer):
             from app.services.reseller_pricing import email_checkout_shop, prices_for_shop, capture_terms
-            shop,buyer=await email_checkout_shop(session,customer,payload,provider)
+            store = await storefront(session, shop_slug, for_order=True)
+            shop,buyer=await email_checkout_shop(session,customer,payload,provider,store=store)
             if shop:
                 fingerprint=hashlib.sha256((fingerprint+":shop:"+str(shop.id)).encode()).hexdigest()
             scope=f"email:{customer.id}"
@@ -128,20 +183,22 @@ def register_email_customer_routes(app, provider):
             if alias:
                 order=await session.scalar(select(WebOrder).where(WebOrder.public_id==alias,WebOrder.web_customer_id==customer.id))
                 if not order:raise HTTPException(404,"Заказ не найден")
-                return {"order":await checkout_json(session,order)}
+                return {"order":await checkout_json(session,order,store)}
             public_id = "mail_" + hashlib.sha256(f"{customer.public_id}:{request_key}".encode()).hexdigest()[:32]
             order = await session.scalar(select(WebOrder).where(WebOrder.public_id == public_id))
             if order:
                 terms = await session.get(WebCheckout, order.id)
                 if order.web_customer_id != customer.id or not terms or terms.request_hash != fingerprint:
                     raise HTTPException(409, "Параметры заказа изменились")
-                return {"order": await checkout_json(session, order)}
+                return {"order": await checkout_json(session, order, store)}
             await require_sales(session)
             await gateway_for(session)
             plan = await session.get(Plan, payload.plan_id)
             if plan: plan=(await prices_for_shop(session,shop,[plan]))[0]
             if not plan or not plan.is_active or plan.price_rub <= 0 or not 1 <= plan.duration_days <= 3650:
                 raise HTTPException(409, "Тариф недоступен")
+            if store:
+                check_price(plan, payload.quoted_rub)
             kind, client_id, bot_id, name = "new", None, None, None
             if payload.subscription_token:
                 result = await provider.resolve_customer_subscription(payload.subscription_token)
@@ -169,7 +226,7 @@ def register_email_customer_routes(app, provider):
             ).order_by(WebOrder.id.desc()))
             if candidate:
                 await remember_request(session,scope,request_key,fingerprint,candidate.public_id)
-                return {"order":await checkout_json(session,candidate)}
+                return {"order":await checkout_json(session,candidate,store)}
             order = WebOrder(public_id=public_id, web_customer_id=customer.id, plan_id=plan.id,
                 target_web_vpn_account_id=payload.account_id, amount=plan.price_rub, currency="RUB", status="PENDING")
             session.add(order)
@@ -179,13 +236,17 @@ def register_email_customer_routes(app, provider):
                 squads=plan.squad_uuids or [], target_kind=kind, target_client_id=client_id, target_bot_id=bot_id, target_name=name))
             await capture_terms(session,profile=shop,plan=plan,buyer_user_id=buyer.id if buyer else None,web_order_id=order.id)
             await session.commit()
-            return {"order": await checkout_json(session, order)}
+            return {"order": await checkout_json(session, order, store)}
 
     @router.get("/orders")
-    async def orders(authorization: str | None = Header(default=None)):
+    async def orders(authorization: str | None = Header(default=None), shop_slug: ShopHeader = None):
         async with email_session(authorization) as (session, customer):
-            rows = (await session.scalars(select(WebOrder).where(WebOrder.web_customer_id == customer.id).order_by(WebOrder.id.desc()).limit(100))).all()
-            result = [await checkout_json(session, order) for order in rows]
+            store = await storefront(session, shop_slug)
+            query = scoped_orders(select(WebOrder).where(WebOrder.web_customer_id == customer.id), store)
+            rows = list(await session.scalars(query.order_by(WebOrder.id.desc()).limit(100)))
+            result = [await checkout_json(session, order, store) for order in rows]
+            if store:
+                return {"orders": result}
             devices = (await session.scalars(select(CustomerDevicePurchase).where(
                 CustomerDevicePurchase.web_customer_id == customer.id,
             ).order_by(CustomerDevicePurchase.id.desc()).limit(100))).all()
@@ -197,21 +258,25 @@ def register_email_customer_routes(app, provider):
             return {"orders": result[:100]}
 
     @router.post("/orders/{public_id}/checkout")
-    async def checkout(public_id: str, authorization: str | None = Header(default=None)):
+    async def checkout(public_id: str, authorization: str | None = Header(default=None), shop_slug: ShopHeader = None):
         async with email_session(authorization) as (session, customer):
-            order = await session.scalar(select(WebOrder).where(WebOrder.web_customer_id == customer.id, WebOrder.public_id == public_id))
+            store = await storefront(session, shop_slug)
+            order = await session.scalar(scoped_orders(select(WebOrder).where(
+                WebOrder.public_id == public_id, WebOrder.web_customer_id == customer.id), store))
             if not order:
                 raise HTTPException(404, "Заказ не найден")
             if order.status in {"PAID", "APPLY_FAILED"} and await session.get(WebCheckout, order.id):
                 await apply_checkout(order.id, provider)
                 await session.refresh(order)
-            return {"order": await checkout_json(session, order)}
+            return {"order": await checkout_json(session, order, store)}
 
     @router.post("/payments/{public_id}/check")
-    async def check_payment(public_id: str, authorization: str | None = Header(default=None)):
+    async def check_payment(public_id: str, authorization: str | None = Header(default=None), shop_slug: ShopHeader = None):
         async with email_session(authorization) as (session, customer):
-            order = await session.scalar(select(WebOrder).where(WebOrder.public_id == public_id, WebOrder.web_customer_id == customer.id))
-            if order is None:
+            store = await storefront(session, shop_slug)
+            order = await session.scalar(scoped_orders(select(WebOrder).where(
+                WebOrder.public_id == public_id, WebOrder.web_customer_id == customer.id), store))
+            if order is None and not store:
                 order = await session.scalar(select(CustomerDevicePurchase).where(CustomerDevicePurchase.public_id == public_id, CustomerDevicePurchase.web_customer_id == customer.id))
             if order is None:
                 raise HTTPException(404, "Заказ не найден")
@@ -219,17 +284,20 @@ def register_email_customer_routes(app, provider):
             return {"payable": True}
 
     @router.post("/payments/{public_id}/cancel")
-    async def cancel_order(public_id: str,payload: CancelPayment,authorization: str | None=Header(default=None)):
+    async def cancel_order(public_id: str,payload: CancelPayment,authorization: str | None=Header(default=None),shop_slug: ShopHeader=None):
         async with email_session(authorization,write=True) as (session,customer):
             if payload.kind not in {"web","device"}:raise HTTPException(404,"Заказ не найден")
+            store = await storefront(session, shop_slug)
+            if store and payload.kind != "web":
+                raise HTTPException(404, "Заказ не найден")
             model=WebOrder if payload.kind=="web" else CustomerDevicePurchase
-            order=await session.scalar(select(model).where(model.public_id==public_id,model.web_customer_id==customer.id))
+            order=await session.scalar(scoped_orders(select(model).where(model.public_id==public_id,model.web_customer_id==customer.id),store))
             if order is None:raise HTTPException(404,"Заказ не найден")
             await cancel_payment(order,web_customer_id=customer.id)
             await session.refresh(order)
             if payload.kind=="device":
                 return {"order":device_payment_state(order,{"id":order.public_id,"amount":order.amount_rub,"currency":"RUB","created_at":order.created_at})}
-            return {"order":await checkout_json(session,order)}
+            return {"order":await checkout_json(session,order,store)}
 
     @router.post("/native/devices")
     async def native_devices(payload: NativeDevices, authorization: str | None = Header(default=None)):

@@ -199,7 +199,7 @@ def _resolve(commerce, renderer, root, *, verify_runtime, recovery, replacing=Fa
         state = _json(raw)
         activity = state.get('subscription_activity_proxy', False)
         _require(type(state['schema']) is int and state['schema'] == 1 and state['phase'] == 'ready'
-                 and state['version'] == '2.1.26' and state['project'] == commerce.PROJECT
+                 and state['version'] == '2.1.27' and state['project'] == commerce.PROJECT
                  and type(activity) is bool and re.fullmatch('[0-9a-f]{48}', state['nonce'])
                  and re.fullmatch('[0-9a-f]{64}', state['source_sha256'])
                  and re.fullmatch('sha256:[0-9a-f]{64}', state['image_id']))

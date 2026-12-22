@@ -111,6 +111,13 @@ export async function customerBridge(request: Request, parts: string[]) {
   }
   const upstreamHeaders: Record<string, string> = { "X-Pauk-Bridge": process.env.CUSTOMER_PORTAL_BRIDGE_SECRET || "", "X-Pauk-Client": key, Accept: "application/json", "Content-Type": "application/json" };
   if (token) upstreamHeaders.Authorization = `Bearer ${token}`;
+  const shop = request.headers.get("x-pauk-shop");
+  if (shop !== null) {
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(shop) || !/^\/api\/web\/email\/(overview$|orders(?:$|\/)|payments\/)/.test(path)) {
+      return failure("Проверьте ссылку магазина", 400);
+    }
+    upstreamHeaders["X-Pauk-Shop"] = shop;
+  }
   const idempotency = request.headers.get("idempotency-key");
   if (idempotency && /^[0-9a-f-]{36}$/i.test(idempotency)) upstreamHeaders["Idempotency-Key"] = idempotency;
   const poll = parts[0] === "telegram" && parts[1] === "poll";
@@ -121,6 +128,7 @@ export async function customerBridge(request: Request, parts: string[]) {
     if (!response.ok) {
       if (response.status === 401) clearCustomerSessionCookie(jar);
       const deletionErrors: Record<string, string> = {
+        shop_price_changed: "Цена тарифа изменилась. Обновите страницу и проверьте новую цену перед оплатой.",
         subscription_payment_pending: "У этой подписки есть незавершённая оплата. Откройте «Платежи» и завершите её или обратитесь в поддержку.",
         subscription_busy: "Подписка сейчас обновляется. Повторите удаление через несколько секунд.",
         subscription_deleted: "Подписка уже удаляется или удалена. Обновите кабинет.",

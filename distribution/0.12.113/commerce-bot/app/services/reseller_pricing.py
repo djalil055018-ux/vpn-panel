@@ -13,6 +13,7 @@ from app.models.store import StoreIssuance
 from app.models.user import TelegramUser
 from app.models.vpn_account import VpnAccount
 from app.models.web_portal import WebOrder
+from app.services.seller_lifecycle import ARCHIVED, is_active_seller, locked_profile
 
 
 class PlanOffer:
@@ -32,6 +33,12 @@ async def shop_for_purchase(session,user_id,account_id=None):
         profile_id=binding.profile_id if binding else await session.scalar(select(BrandedSubscriptionLink.reseller_profile_id).where(
             BrandedSubscriptionLink.vpn_account_id==account.id))
         if profile_id is None:
+            # A web purchase can later be linked to Telegram. Preserve its original
+            # shop (including the archived state) before checking referral links.
+            from app.services.web_storefront import subscriptions_by_shop
+            remote_id = account.remnawave_user_id
+            profile_id = (await subscriptions_by_shop(session, [remote_id])).get(remote_id)
+        if profile_id is None:
             profile_id=await session.scalar(select(ResellerOrderTerms.profile_id).join(Order,Order.id==ResellerOrderTerms.order_id)
                 .where(Order.applied_remnawave_user_id==account.remnawave_user_id,
                     ResellerOrderTerms.buyer_user_id==user_id).order_by(ResellerOrderTerms.id).limit(1))
@@ -40,11 +47,14 @@ async def shop_for_purchase(session,user_id,account_id=None):
                 StoreIssuance.vpn_account_id==account.id,StoreIssuance.status=='APPLIED').order_by(StoreIssuance.id).limit(1))
         if profile_id is not None:
             profile=await session.get(ResellerProfile,profile_id)
+            # Renew the paid subscription with the platform, preserving its original binding.
+            if profile and profile.status == ARCHIVED:return None
             if not profile or profile.status not in SELLER_ACTIVE_STATUSES:raise HTTPException(409,'Магазин подписки приостановлен. Обратитесь в поддержку')
             return profile
     context=await session.get(ResellerShoppingContext,user_id) if account_id is None else None
-    if context and context.expires_at>now():
+    if context and context.expires_at.replace(tzinfo=context.expires_at.tzinfo or UTC)>now():
         profile=await session.get(ResellerProfile,context.profile_id)
+        if profile and profile.status == ARCHIVED:return None
         if not profile or profile.status not in SELLER_ACTIVE_STATUSES:raise HTTPException(409,'Магазин сейчас недоступен')
         return profile
     if account_id is None:
@@ -72,7 +82,10 @@ async def checkout_shop(session,user_id,account_id=None,native_target=None):
     return await shop_for_purchase(session,user_id,account_id)
 
 
-async def email_checkout_shop(session,customer,payload,provider):
+async def email_checkout_shop(session,customer,payload,provider,*,store=None):
+    from app.services.web_storefront import email_renewal_shop, require_store_target
+    if store and payload.subscription_token:
+        raise HTTPException(409,'Выберите подписку в кабинете магазина')
     from app.services.web_auth import identity_for_customer
     from app.models.web_portal import WebVpnAccount
     identity=await identity_for_customer(session,customer.id)
@@ -83,12 +96,20 @@ async def email_checkout_shop(session,customer,payload,provider):
         native={'bot_id':account.remnawave_user_id}
     elif payload.subscription_token:
         native=await provider.resolve_customer_subscription(payload.subscription_token)
-    else:native=None
-    if buyer is None:
-        binding=await session.get(ResellerAccountBinding,native.get('bot_id')) if native and native.get('bot_id') else None
-        if binding:raise HTTPException(409,'Подтвердите Telegram владельца подписки магазина')
-        return None,None
-    return await checkout_shop(session,buyer.id,native_target=native),buyer
+    else:
+        if store is not None:return store,buyer
+        return (await checkout_shop(session,buyer.id) if buyer else None),buyer
+    remote_id=native.get('bot_id')
+    if remote_id:
+        binding=await session.get(ResellerAccountBinding,remote_id)
+        if binding and (not buyer or binding.buyer_user_id!=buyer.id):
+            raise HTTPException(409,'Подтвердите владельца подписки магазина')
+        original=await email_renewal_shop(session,remote_id)
+        require_store_target(store,original)
+        if original:return original,buyer
+    elif store is not None:
+        raise HTTPException(404,'Подписка не найдена')
+    return (await checkout_shop(session,buyer.id,native_target=native) if buyer else None),buyer
 
 
 def frozen_plan(terms):
@@ -132,7 +153,8 @@ async def update_shop_price(session,profile,plan_id,rub,stars,version,*,owner_ac
     if owner_account_id is not None:
         from uuid import UUID
         owner_account_id=str(UUID(str(owner_account_id)))
-    profile=await session.scalar(select(ResellerProfile).where(ResellerProfile.id==profile.id).with_for_update().execution_options(populate_existing=True))
+    profile=await locked_profile(session,profile.id,write=True)
+    if profile and profile.status == ARCHIVED:raise HTTPException(409,'Магазин в архиве')
     if not profile or (owner_account_id is None and profile.status not in SELLER_ACTIVE_STATUSES):raise HTTPException(403,'Магазин неактивен')
     if rub<0 or stars<0 or stars%2:
         raise HTTPException(422,'Цена Stars должна быть чётной для точного разделения пополам')
@@ -163,6 +185,10 @@ def plan_snapshot(plan):
 
 async def capture_terms(session,*,profile,plan,buyer_user_id,order_id=None,web_order_id=None):
     if profile is None:return None
+    # Serialize the creation of new orders with archiving. Earlier orders keep
+    # their frozen plan, even when confirmation arrives after archiving.
+    profile=await locked_profile(session,profile.id)
+    if not is_active_seller(profile):raise HTTPException(409,'Магазин недоступен. Обновите список тарифов.')
     settings=await session.get(AffiliateSettings,1)
     terms=ResellerOrderTerms(order_id=order_id,web_order_id=web_order_id,profile_id=profile.id,
         seller_user_id=profile.owner_user_id,buyer_user_id=buyer_user_id,plan_snapshot=plan_snapshot(plan),
@@ -290,14 +316,18 @@ async def seller_sales_page(session,profile,page):
     from app.services.affiliate import affiliate_balance
     base=select(ResellerCommission,ResellerOrderTerms).join(ResellerOrderTerms,ResellerOrderTerms.id==ResellerCommission.terms_id).where(ResellerCommission.profile_id==profile.id)
     total=await session.scalar(select(func.count()).select_from(base.subquery()))
+    from app.models.web_portal import WebCustomer
+    from app.services.web_storefront import buyer_details
+    base=base.add_columns(WebCustomer).outerjoin(WebOrder,WebOrder.id==ResellerOrderTerms.web_order_id).outerjoin(
+        WebCustomer,WebCustomer.id==WebOrder.web_customer_id)
     rows=(await session.execute(base.order_by(ResellerCommission.id.desc()).offset(page*25).limit(25))).all()
     result=[]
-    for commission,terms in rows:
+    for commission,terms,customer in rows:
         buyer=await session.get(TelegramUser,terms.buyer_user_id) if terms.buyer_user_id else None
         result.append({'id':commission.id,'currency':commission.currency,'scale':commission.minor_scale,
             'gross':commission.gross_minor,'owner':commission.owner_minor,'seller':commission.seller_minor,
             'status':commission.status,'paid_at':commission.paid_at,'available_at':commission.available_at,
-            'buyer':{'name':buyer.first_name or buyer.username or str(buyer.telegram_id),'username':buyer.username,'telegram_id':str(buyer.telegram_id)} if buyer else None,
+            'buyer':{'name':buyer.first_name or buyer.username or str(buyer.telegram_id),'username':buyer.username,'telegram_id':str(buyer.telegram_id)} if buyer else buyer_details(customer) if customer else None,
             'plan':terms.plan_snapshot.get('name'),'days':terms.plan_snapshot.get('duration_days')})
     balances=[]
     for currency in ('RUB','XTR'):

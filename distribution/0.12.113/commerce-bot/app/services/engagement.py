@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.services.seller_lifecycle import seller_referrals_allowed
+
 import secrets
 from datetime import UTC, datetime
 
@@ -82,6 +84,8 @@ async def attach_referral_by_code(
         return None
     ref_code = await session.scalar(select(ReferralCode).where(ReferralCode.code == code.strip()))
     if not ref_code or ref_code.telegram_user_id == referred_user.id:
+        return None
+    if not await seller_referrals_allowed(session, ref_code.telegram_user_id):
         return None
     row = ReferralRelation(
         referrer_user_id=ref_code.telegram_user_id,
@@ -169,7 +173,7 @@ async def maybe_issue_referral_reward_for_order(
     relation = await session.scalar(
         select(ReferralRelation).where(ReferralRelation.referred_user_id == order.telegram_user_id)
     )
-    if relation is None:
+    if relation is None or not await seller_referrals_allowed(session, relation.referrer_user_id, ordered_at=order.created_at):
         return
     existing_reward = await session.scalar(
         select(ReferralReward).where(ReferralReward.relation_id == relation.id)

@@ -1,7 +1,7 @@
 FROM python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f
 
 LABEL org.opencontainers.image.title="PAUK commerce bot" \
-      org.opencontainers.image.version="2.1.26" \
+      org.opencontainers.image.version="2.1.27" \
       org.opencontainers.image.source="https://github.com/djalil055018-ux/vpn-panel"
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1

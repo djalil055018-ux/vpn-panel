@@ -33,7 +33,7 @@ OLD_BACKUP='83cb3c8b042eda9e6e4107b7270644b7bb19e8d4121ffa53371a780b8b7f1e14'
 GUARDED_BACKUP='22144621ef365558092c61ec08767b03c38f61a4b7d058af8a423f24071d7be2'
 REQUIRED={'public.telegram_users','public.vpn_accounts','public.orders','public.plans',
           'public.reseller_profiles','public.web_customers'}
-OPERATION='pauk-commerce-update-2.1.26'
+OPERATION='pauk-commerce-update-2.1.27'
 LOG_DIR=JOURNALS/'logs'
 
 
@@ -315,7 +315,7 @@ def ready(journal,new):
             try:
                 con.request('GET','/health');reply=con.getresponse();value=json.loads(reply.read(16384))
             finally:con.close()
-            if reply.status==200 and value.get('status')=='ok' and value.get('version')==('2.1.26' if new else '2.1.25'):
+            if reply.status==200 and value.get('status')=='ok' and value.get('version')==('2.1.27' if new else '2.1.25'):
                 return
         except (ValueError,OSError,http.client.HTTPException):pass
         time.sleep(.5)
@@ -398,7 +398,7 @@ def update(journal):
         boot_service().prepare(journal,SUPPORT/'commerce_runtime.py',save)
         boot_service().install(journal,SUPPORT/'commerce_runtime.py',save)
         finish_startup(journal)
-        print(json.dumps({'status':'ready','version':'2.1.26','journal':journal['journal'],
+        print(json.dumps({'status':'ready','version':'2.1.27','journal':journal['journal'],
                           'database_restored_over_live':False,'verified_tables':check['tables']}))
 
 
@@ -481,7 +481,7 @@ def already_updated(args):
         if args.command=='update':boot_service().activate(journal)
         else:boot_service().verify(journal)
         run('systemctl','is-active','--quiet',journal['boot']['unit'])
-    print(json.dumps({'status':'ready','version':'2.1.26','already_updated':True,'restart_performed':False}))
+    print(json.dumps({'status':'ready','version':'2.1.27','already_updated':True,'restart_performed':False}))
     return True
 
 
@@ -503,7 +503,7 @@ def main():
         if already_updated(args):return
         record=compatible(args.container,args.image,args.proxy_kind,args.proxy_config,args.database)
         if args.command=='check':
-            print(json.dumps({'status':'compatible','from':'2.1.25','to':'2.1.26',
+            print(json.dumps({'status':'compatible','from':'2.1.25','to':'2.1.27',
                  'compose_files':len(record['context']['compose_files']),'models_identical':True,
                  'backup_guard_required':record['backup'] is not None,'database_writes':False}))
         else:update(record)

@@ -13,6 +13,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy import func, select
+from app.services.seller_lifecycle import ARCHIVED, locked_profile
 
 from app.core.config import get_settings
 from app.db.session import SessionFactory
@@ -568,10 +569,12 @@ async def admin_reseller(callback: CallbackQuery):
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="👥 Клиенты", callback_data=f"admin_store_clients:{row.id}")],
             [InlineKeyboardButton(text="📋 Выдачи", callback_data=f"admin_store_issuances:{row.id}")],
+            *([] if row.status == ARCHIVED else [
             [InlineKeyboardButton(text="⚙️ Права и лимиты", callback_data=f"admin_store_policy:{row.id}")],
             [InlineKeyboardButton(text="✅ Одобрить", callback_data=f"admin_reseller_status:{row.id}:ACTIVE")],
             [InlineKeyboardButton(text="⛔ Приостановить", callback_data=f"admin_reseller_status:{row.id}:SUSPENDED")],
             [InlineKeyboardButton(text="❌ Отклонить", callback_data=f"admin_reseller_status:{row.id}:REJECTED")],
+            ]),
             [InlineKeyboardButton(text="⬅️ Все магазины", callback_data="admin_resellers")],
         ]),
     )
@@ -586,9 +589,12 @@ async def admin_reseller_status(callback: CallbackQuery):
     if status not in {"ACTIVE", "SUSPENDED", "REJECTED"}:
         return
     async with SessionFactory() as session:
-        row = await session.get(ResellerProfile, int(profile_id))
+        row = await locked_profile(session, int(profile_id), write=True)
         if row is None:
             await callback.answer("Профиль не найден.", show_alert=True)
+            return
+        if row.status == ARCHIVED:
+            await callback.answer("Магазин в архиве.", show_alert=True)
             return
         row.status = status
         row.reviewed_by_telegram_id = callback.from_user.id

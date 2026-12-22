@@ -56,6 +56,7 @@ from app.services.ui import ensure_ui_defaults
 from app.services.emoji_pack import ensure_emoji_pack_defaults, apply_pack_to_buttons
 from app.services.remnawave import RemnawaveClient
 from app.services.telegram_transport import create_telegram_bot
+from app.services.store_bots import store_bots_loop
 from app.services.message_cleanup import (
     CleanTransientMessageMiddleware,
     TrackCallbackUiMiddleware,
@@ -149,11 +150,13 @@ async def main():
         )
     )
     web_task = asyncio.create_task(web_server.serve())
+    store_bots_task = asyncio.create_task(store_bots_loop(bot))
 
     try:
         await dp.start_polling(bot)
     finally:
         web_server.should_exit = True
+        store_bots_task.cancel()
         notification_task.cancel()
         payout_notice_task.cancel()
         subscription_reminder_task.cancel()
@@ -164,6 +167,7 @@ async def main():
         control_task.cancel()
         campaign_task.cancel()
         for task in (
+            store_bots_task,
             notification_task,
             payout_notice_task,
             subscription_reminder_task,

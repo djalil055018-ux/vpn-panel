@@ -14,6 +14,7 @@ from app.models.user import TelegramUser
 from app.models.engagement import ReferralRelation
 from app.models.reseller_cabinet import ResellerShoppingContext, SELLER_ACTIVE_STATUSES
 from app.services.seller_auth import cabinet_url, confirm_challenge, now, profile_for_telegram
+from app.services.seller_lifecycle import is_active_seller, locked_profile
 from app.services.users import upsert_telegram_user
 
 router=Router()
@@ -68,6 +69,9 @@ async def store_entry(message: Message):
             await message.answer('Этот магазин сейчас недоступен. Обратитесь к продавцу.');return
         existing=await session.scalar(select(TelegramUser.id).where(TelegramUser.telegram_id==message.from_user.id))
         user=await upsert_telegram_user(session,message.from_user)
+        profile=await locked_profile(session,profile.id)
+        if not is_active_seller(profile) or profile.slug!=slug:
+            await message.answer('Этот магазин сейчас недоступен.');return
         if existing is None and user.id!=profile.owner_user_id:
             session.add(ReferralRelation(referrer_user_id=profile.owner_user_id,referred_user_id=user.id,source='store'))
         context=await session.get(ResellerShoppingContext,user.id)

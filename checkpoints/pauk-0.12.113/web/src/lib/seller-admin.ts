@@ -31,7 +31,24 @@ export async function sellerAdminBySlug(slug:string):Promise<SellerShop|null>{
   return (await response.json()).shop as SellerShop;
 }
 
+export async function archiveSellerShop(profile: number, body: {
+  expected_name: string; expected_slug: string; expected_status: string; confirmation: string;
+}) {
+  if (!Number.isSafeInteger(profile) || profile < 1 || profile > 2147483647) throw new Error("Invalid store");
+  const response = await ownerCall(`${profile}/archive`, "POST", body);
+  if (response.status === 409) return false;
+  if (!response.ok) throw new Error("Archive unavailable");
+  const data = await response.json();
+  if (data.id !== profile || data.status !== "ARCHIVED") throw new Error("Archive not confirmed");
+  return true;
+}
+
 export async function ownerSellerPrice(profile:number,plan:number,body:{price_rub:number;price_stars:number;version:number}){
   if(![profile,plan].every(id=>Number.isSafeInteger(id)&&id>0&&id<=2147483647))throw new Error("Invalid store or plan");
   return ownerCall(`${profile}/plans/${plan}`,"PATCH",body);
+}
+
+export async function ownerSellerChannels(profile:number,body?:object){
+  if(!Number.isSafeInteger(profile)||profile<=0||profile>2147483647)throw new Error("Invalid store");
+  return ownerCall(`${profile}/channels`,body?"PATCH":"GET",body);
 }

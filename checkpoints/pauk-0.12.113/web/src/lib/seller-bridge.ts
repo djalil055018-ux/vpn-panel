@@ -21,9 +21,9 @@ function fail(error: string,status: number){return NextResponse.json({error},{st
 
 export async function sellerBridge(request: Request,parts: string[]) {
   const method=request.method,path=parts.join("/");
-  if(!((method==="GET"&&/^(session|clients|plans|sales)$/.test(path))||
+  if(!((method==="GET"&&/^(session|clients|plans|sales|channels)$/.test(path))||
       (method==="POST"&&/^(login\/(challenge|poll)|logout)$/.test(path))||
-      (method==="PATCH"&&/^plans\/[1-9][0-9]{0,9}$/.test(path))))return fail("Страница не найдена",404);
+      (method==="PATCH"&&/^(channels|plans\/[1-9][0-9]{0,9})$/.test(path))))return fail("Страница не найдена",404);
   const origin=installationOrigin(process.env.CUSTOMER_COMMERCE_ORIGIN),publicOrigin=installationOrigin(process.env.VPN_PLATFORM_PUBLIC_URL);
   const key=process.env.PAUK_STORE_DIRECTORY_KEY;
   if(!origin||!publicOrigin||!key||key.length<32)return fail("Кабинет временно недоступен",503);
@@ -67,6 +67,7 @@ export async function sellerBridge(request: Request,parts: string[]) {
     if(!response.ok){
       if(response.status===401)jar.set(sessionCookie,"",{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:0});
       const messages: Record<number,string>={401:"Войдите через Telegram продавца",403:"Доступ магазина приостановлен или недостаточно прав",404:"Кабинет не найден",409:"Данные изменились. Обновите кабинет перед повтором",422:"Проверьте цены. Stars должны делиться пополам",429:"Подождите несколько минут"};
+      if(path==="channels"&&response.status===422)return fail("Проверьте название, описание или имя бота",422);
       return fail(messages[response.status]||"Не удалось получить данные. Повторите позже",response.status>=500?502:response.status);
     }
     if(path==="login/challenge")jar.set(claimCookie,claim!,{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:300});

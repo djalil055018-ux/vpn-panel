@@ -34,7 +34,7 @@ def module(path, pin):
 
 
 tls = module(SUPPORT/'panel_tls.py', '761c41ab7f72a5d702fbb563e8e6a5e3177d57b6de3eb8ec4f261ac43c938b53')
-route = module(ROOT/'tools/seller-links.py', '65e0e3429e79993f1c540eeceaf7a0d912233e648cd43e5fb0d4727fc00fc1a4')
+route = module(ROOT/'tools/seller-links.py', '499510aafcd44e809050f630be2dc1f7a0fc4de84f54a4c7203802087a0111a0')
 
 
 def probe(host, leaf, timeout=20):

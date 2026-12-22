@@ -11,3 +11,4 @@ uvicorn==0.54.0
 qrcode[pil]==8.2
 certifi==2026.10.19
 pydantic==2.13.5
+pycryptodomex==3.24.2

@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.affiliate import ResellerProfile
+from app.services.seller_lifecycle import locked_profile
 from app.models.commerce import Plan
 from app.models.store import StoreActionAudit, StoreIssuance, StorePolicy
 from app.models.user import TelegramUser
@@ -113,7 +114,8 @@ async def prepare_store_issuance(
     days: int,
     device_limit: int,
 ) -> StoreIssuance:
-    if profile.status != "ACTIVE" or profile.owner_user_id != issuer.id:
+    profile = await locked_profile(session, profile.id)
+    if profile is None or profile.status != "ACTIVE" or profile.owner_user_id != issuer.id:
         raise StoreAccessError("Кабинет магазина неактивен.")
     if not await store_owns_customer(session, profile=profile, customer_user_id=customer.id):
         raise StoreAccessError("Этот клиент не принадлежит вашему магазину.")
@@ -220,7 +222,7 @@ async def apply_store_issuance(
     )
     if issuance is None or issuance.issuer_user_id != issuer.id:
         raise StoreAccessError("Выдача не найдена.")
-    profile = await session.get(ResellerProfile, issuance.reseller_profile_id)
+    profile = await locked_profile(session, issuance.reseller_profile_id)
     customer = await session.get(TelegramUser, issuance.customer_user_id)
     if profile is None or customer is None or profile.status != "ACTIVE":
         raise StoreAccessError("Магазин или клиент недоступен.")
@@ -378,7 +380,8 @@ async def store_change_devices(
     device_limit: int,
     remnawave: RemnawaveClient,
 ) -> tuple[VpnAccount, dict[str, Any]]:
-    if profile.status != "ACTIVE" or profile.owner_user_id != actor.id:
+    profile = await locked_profile(session, profile.id)
+    if profile is None or profile.status != "ACTIVE" or profile.owner_user_id != actor.id:
         raise StoreAccessError("Кабинет магазина неактивен.")
     if not await store_owns_customer(session, profile=profile, customer_user_id=customer.id):
         raise StoreAccessError("Этот клиент не принадлежит вашему магазину.")

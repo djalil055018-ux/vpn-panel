@@ -10,6 +10,7 @@ from sqlalchemy import func, or_, select
 
 from app.db.session import SessionFactory
 from app.models.affiliate import AffiliateCommission, AffiliateManualPayout, AffiliateWithdrawal, ResellerProfile
+from app.services.seller_lifecycle import ARCHIVED, locked_profile
 from app.services.affiliate import lock_affiliate_settings
 from app.models.audit import AdminAuditLog
 from app.models.commerce import Order, Plan
@@ -383,9 +384,11 @@ def register_admin_routes(app: FastAPI, bot: Bot, remnawave: RemnawaveClient) ->
     async def reseller_state(profile_id: int, payload: ResellerStateRequest, authorization: str | None = Header(default=None)):
         async with SessionFactory() as session:
             _, _, admin = await authorized_admin(session, authorization)
-            row = await session.get(ResellerProfile, profile_id)
+            row = await locked_profile(session, profile_id, write=True)
             if row is None:
                 raise HTTPException(status_code=404, detail="Магазин не найден")
+            if row.status == ARCHIVED:
+                raise HTTPException(status_code=409, detail="Магазин в архиве")
             row.status = payload.status
             row.reviewed_by_telegram_id = admin.telegram_id
             row.reviewed_at = datetime.now(UTC)

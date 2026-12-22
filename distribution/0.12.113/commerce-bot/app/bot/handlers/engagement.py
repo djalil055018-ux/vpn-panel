@@ -130,8 +130,18 @@ async def referral(callback: CallbackQuery):
         await callback.answer("Реферальная программа сейчас отключена.", show_alert=True)
         return
 
-    me = await callback.bot.get_me()
-    invite_link = f"https://t.me/{me.username}?start=ref_{code.code}"
+    if reseller and reseller.status == "ARCHIVED":
+        invitation = "Магазин в архиве. Ссылка для приглашений отключена. Прежние начисления и выплаты сохранены.\n\n"
+    else:
+        me = await callback.bot.get_me()
+        invite_link = f"https://t.me/{me.username}?start=ref_{code.code}"
+        invitation = (
+            "Вы получаете <b>50% от чистой суммы</b> каждой покупки приглашённого клиента — "
+            "первой и всех последующих. Перед расчётом вычитается комиссия <b>3%</b>.\n"
+            "<blockquote>Например: покупка 200 ₽ → комиссия 6 ₽ → чистая сумма 194 ₽ → вам 97 ₽.</blockquote>\n"
+            f"Ваш код: <code>{escape(code.code)}</code>\n"
+            f"Ссылка: <code>{escape(invite_link)}</code>\n\n"
+        )
     rows = [
         [InlineKeyboardButton(text="💳 Вывести рубли", callback_data="affiliate_withdraw:RUB")],
         [InlineKeyboardButton(text="⭐ Вывести Stars", callback_data="affiliate_withdraw:XTR")],
@@ -148,11 +158,7 @@ async def referral(callback: CallbackQuery):
     rows.append([InlineKeyboardButton(text="⬅️ В главное меню", callback_data="home")])
     await callback.message.edit_text(
         "🤝 <b>Партнёрская программа</b>\n\n"
-        "Вы получаете <b>50% от чистой суммы</b> каждой покупки приглашённого клиента — "
-        "первой и всех последующих. Перед расчётом вычитается комиссия <b>3%</b>.\n"
-        "<blockquote>Например: покупка 200 ₽ → комиссия 6 ₽ → чистая сумма 194 ₽ → вам 97 ₽.</blockquote>\n"
-        f"Ваш код: <code>{escape(code.code)}</code>\n"
-        f"Ссылка: <code>{escape(invite_link)}</code>\n\n"
+        f"{invitation}"
         f"Приглашено: <b>{invited}</b>\n"
         f"Оплаченных заказов с доходом: <b>{earned_orders}</b>\n"
         f"Доступно: <b>{format_minor(rub.available_minor, 'RUB', rub.minor_scale)}</b> · "
@@ -248,12 +254,13 @@ async def reseller_profile(callback: CallbackQuery):
         )
         button = "✏️ Изменить название"
     profile_rows = []
-    if profile is not None and profile.status == "ACTIVE":
+    if profile is not None and profile.status == "ARCHIVED":
+        text = f"🏪 <b>{escape(profile.store_name)}</b> · в архиве\n\nПродажи и вход в кабинет закрыты. Начисления и выплаты сохранены."
+    elif profile is not None and profile.status in {"ACTIVE", "APPROVED"}:
         profile_rows.append([InlineKeyboardButton(text="🏪 Открыть кабинет магазина", callback_data="store_cabinet")])
-    profile_rows.extend([
-        [InlineKeyboardButton(text=button, callback_data="reseller_name")],
-        [InlineKeyboardButton(text="⬅️ Партнёрская программа", callback_data="referral")],
-    ])
+    if profile is None or profile.status != "ARCHIVED":
+        profile_rows.append([InlineKeyboardButton(text=button, callback_data="reseller_name")])
+    profile_rows.append([InlineKeyboardButton(text="⬅️ Партнёрская программа", callback_data="referral")])
     await callback.message.edit_text(
         text,
         reply_markup=InlineKeyboardMarkup(inline_keyboard=profile_rows),

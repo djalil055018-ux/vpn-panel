@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from app.db.session import SessionFactory
 from app.core.config import get_settings
 from app.models.affiliate import ResellerProfile
+from app.services.seller_lifecycle import ARCHIVED, ArchiveConflict, archive_store
 from app.services import affiliate_report
 from app.services.broadcast_report import broadcast_report
 from app.services.subscription_activity import read_activity
@@ -39,7 +40,33 @@ class SubscriptionReminderInput(BaseModel):
     owner_account_id: UUID
 
 
+class ArchiveShopInput(BaseModel):
+    owner_account_id: UUID
+    expected_name: str = Field(min_length=1, max_length=64)
+    expected_slug: str = Field(min_length=1, max_length=40)
+    expected_status: str = Field(min_length=1, max_length=24)
+    confirmation: str = Field(min_length=1, max_length=32)
+
+
 def register_store_directory(app: FastAPI, provider, bot: Bot):
+    @app.post("/api/internal/pauk/seller-admin/{profile_id}/archive", include_in_schema=False)
+    async def archive_shop(
+        profile_id: int,
+        payload: ArchiveShopInput,
+        response: Response,
+        x_pauk_store_directory_key: str = Header(default=""),
+    ):
+        require_directory_key(x_pauk_store_directory_key)
+        response.headers["Cache-Control"] = "private, no-store"
+        if not 0 < profile_id <= 2_147_483_647:
+            raise HTTPException(status_code=404)
+        async with SessionFactory() as session:
+            try:
+                changed = await archive_store(session, profile_id=profile_id, **payload.model_dump())
+            except ArchiveConflict as error:
+                raise HTTPException(status_code=409, detail=str(error)) from None
+        return {"id": profile_id, "status": ARCHIVED, "changed": changed}
+
     @app.post("/api/internal/pauk/subscription-reminders", include_in_schema=False)
     async def subscription_reminder(
         payload: SubscriptionReminderInput,
@@ -119,6 +146,7 @@ def register_store_directory(app: FastAPI, provider, bot: Bot):
         response: Response,
         x_pauk_store_directory_key: str = Header(default=""),
         store: int | None = Query(default=None, ge=1, le=2_147_483_647),
+        archived: bool = False,
         page: int = Query(default=0, ge=0, le=100_000),
     ):
         require_directory_key(x_pauk_store_directory_key)
@@ -126,12 +154,12 @@ def register_store_directory(app: FastAPI, provider, bot: Bot):
         size = 12
         async with SessionFactory() as session:
             if store is None:
-                records, total = await shop_page(session, page, size)
+                records, total = await shop_page(session, page, size, archived=archived)
                 return {"shops": records, "total": total, "page": page, "size": size}
             profile = await session.get(ResellerProfile, store)
             if profile is None:
                 raise HTTPException(status_code=404)
-            records, total = await client_page(session, profile, page, size)
+            records, total = await client_page(session, profile, page, size, include_web=True)
             accounts, dates = await client_details(session, profile, customer_ids_on_page=[row.id for row in records])
             shop = {"id": profile.id, "name": profile.store_name, "slug": profile.slug, "status": profile.status}
         concurrency = asyncio.Semaphore(8)
@@ -146,7 +174,8 @@ def register_store_directory(app: FastAPI, provider, bot: Bot):
 
         async def serialize(row):
             return {
-                "id": row.id, "telegram_id": str(row.telegram_id), "username": row.username,
+                "id": row.id, "telegram_id": str(row.telegram_id) if row.telegram_id else None,
+                "email": getattr(row, "email", None), "username": row.username,
                 "name": " ".join(part for part in (row.first_name, row.last_name) if part),
                 "referred_at": dates.get(row.id),
                 "subscriptions": await asyncio.gather(*(lookup(account) for account in accounts.get(row.id, ()))),

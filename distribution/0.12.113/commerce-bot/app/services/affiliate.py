@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.services.seller_lifecycle import ARCHIVED, seller_referrals_allowed
+
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -107,7 +109,7 @@ async def credit_affiliate_commission(session: AsyncSession, *, order: Order) ->
     relation = await session.scalar(
         select(ReferralRelation).where(ReferralRelation.referred_user_id == order.telegram_user_id)
     )
-    if relation is None:
+    if relation is None or not await seller_referrals_allowed(session, relation.referrer_user_id, ordered_at=order.created_at):
         return None
 
     currency = str(order.currency or "").upper()
@@ -303,6 +305,7 @@ async def create_or_update_reseller_profile(
     clean_name = validate_store_name(store_name)
     row = await session.scalar(
         select(ResellerProfile).where(ResellerProfile.owner_user_id == owner.id)
+        .with_for_update().execution_options(populate_existing=True)
     )
     if row is None:
         row = ResellerProfile(
@@ -313,6 +316,8 @@ async def create_or_update_reseller_profile(
         )
         session.add(row)
     else:
+        if row.status == ARCHIVED:
+            raise ValueError("Магазин в архиве. Изменение названия недоступно.")
         changed = row.store_name != clean_name
         row.store_name = clean_name
         if changed or row.status in {"REJECTED", "SUSPENDED"}:

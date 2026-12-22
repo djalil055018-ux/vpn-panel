@@ -124,7 +124,7 @@ def lock(project):
     finally:os.close(fd)
 
 
-def capture(nonce,project,files,version='2.1.26',ownership='installation'):
+def capture(nonce,project,files,version='2.1.27',ownership='installation'):
     """After successful installation, bind the exact existing Docker objects."""
     if not re.fullmatch(r'[a-f0-9]{48}',nonce) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,99}',project):
         raise RuntimeError('Invalid installation identity')

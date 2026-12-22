@@ -8,6 +8,7 @@ type Shop = {
   status: string;
   owner_id?: string | null;
   owner_username?: string | null;
+  bot_status?: string;
   client_count?: number;
 };
 
@@ -22,7 +23,8 @@ type Subscription = {
 
 type Customer = {
   id: number;
-  telegram_id: string;
+  telegram_id: string | null;
+  email?: string | null;
   username: string | null;
   name: string;
   referred_at: string | null;
@@ -38,9 +40,10 @@ export type StoreDirectory = {
   size: number;
 };
 
-export async function getStoreDirectory(store: number | null, page: number): Promise<StoreDirectory> {
+export async function getStoreDirectory(store: number | null, page: number, archived = false): Promise<StoreDirectory> {
   const params = new URLSearchParams({ page: String(page) });
   if (store !== null) params.set("store", String(store));
+  else if (archived) params.set("archived", "true");
   return getDirectory<StoreDirectory>("store-directory", params);
 }
 

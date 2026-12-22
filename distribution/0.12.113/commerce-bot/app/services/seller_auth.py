@@ -13,6 +13,7 @@ from app.models.affiliate import ResellerProfile
 from app.models.reseller_cabinet import SellerLoginChallenge, SellerSession, SELLER_ACTIVE_STATUSES
 from app.models.user import TelegramUser
 from app.services.web_access import telegram_access_suspended
+from app.services.seller_lifecycle import locked_profile, is_active_seller
 
 TOKEN=re.compile(r'^[A-Za-z0-9_-]{32,128}$')
 SLUG=re.compile(r'^[A-Za-z0-9_-]{1,40}$')
@@ -48,7 +49,8 @@ async def profile_for_telegram(session,telegram_id):
 
 async def confirm_challenge(session,public_id,telegram_id,*,confirmed=False):
     profile=await profile_for_telegram(session,telegram_id)
-    if profile is None:raise HTTPException(403,'Кабинет доступен только одобренному продавцу')
+    if profile is not None:profile=await locked_profile(session,profile.id)
+    if not is_active_seller(profile):raise HTTPException(403,'Кабинет доступен только одобренному продавцу')
     challenge=await session.scalar(select(SellerLoginChallenge).where(SellerLoginChallenge.public_id==public_id).with_for_update())
     if not challenge or challenge.expires_at<=now() or challenge.consumed_at:
         raise HTTPException(404,'Запрос входа устарел. Начните вход в браузере заново')
@@ -64,13 +66,16 @@ async def confirm_challenge(session,public_id,telegram_id,*,confirmed=False):
 
 async def claim_challenge(session,public_id,claim):
     if not TOKEN.fullmatch(claim):raise HTTPException(401,'Начните вход заново')
-    challenge=await session.scalar(select(SellerLoginChallenge).where(SellerLoginChallenge.public_id==public_id).with_for_update())
+    # Lock profile before challenge, in the same order used by archiving.
+    profile_id=await session.scalar(select(SellerLoginChallenge.profile_id).where(SellerLoginChallenge.public_id==public_id))
+    profile=await locked_profile(session,profile_id) if profile_id else None
+    challenge=await session.scalar(select(SellerLoginChallenge).where(SellerLoginChallenge.public_id==public_id)
+        .with_for_update().execution_options(populate_existing=True))
     if not challenge or not hmac.compare_digest(challenge.claim_hash,digest(claim)) or challenge.expires_at<=now():
         raise HTTPException(401,'Запрос входа недействителен или устарел')
     if challenge.consumed_at:raise HTTPException(409,'Запрос входа уже использован')
-    if not challenge.confirmed_at:return None
-    profile=await session.get(ResellerProfile,challenge.profile_id)
-    if not profile or profile.status not in SELLER_ACTIVE_STATUSES or profile.owner_user_id!=challenge.owner_user_id:
+    if not challenge.confirmed_at or profile_id is None:return None
+    if not is_active_seller(profile) or challenge.profile_id!=profile.id or profile.owner_user_id!=challenge.owner_user_id:
         raise HTTPException(403,'Доступ продавца приостановлен')
     if await telegram_access_suspended(session,profile.owner_user_id):raise HTTPException(403,'Доступ продавца приостановлен')
     token=secrets.token_urlsafe(48)

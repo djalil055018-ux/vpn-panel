@@ -44,7 +44,7 @@ class CommerceStartupTests(unittest.TestCase):
         self.addCleanup(stack.close)
         self.stdout = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
         self.state = dict(phase='ready', environment_sha256='fixture', image_id='image',
-                          nonce='a' * 48, version='2.1.26')
+                          nonce='a' * 48, version='2.1.27')
         self.runtime = Mock()
         self.runtime.lock.side_effect = lambda _: contextlib.nullcontext()
         self.runtime.objects.return_value = []
@@ -80,6 +80,21 @@ class CommerceStartupTests(unittest.TestCase):
                    ('python3', str(installer.ROOT / 'tools/backup-health.py'), 'install', '--layout', 'commerce')):
             return b''
         self.fail(f'Unexpected command {args!r}')
+
+    def test_other_release_is_rejected_before_startup(self):
+        for version in ('2.1.26', '2.1.28', None):
+            for phase in ('prepared', 'starting', 'ready'):
+                with self.subTest(version=version, phase=phase), self.assertRaisesRegex(RuntimeError, 'release mismatch'):
+                    installer.start(dict(self.state, phase=phase, version=version))
+        self.state['version'] = '2.1.26'
+        with self.assertRaisesRegex(RuntimeError, 'release mismatch'):
+            self.run_status()
+        self.assertEqual(self.calls, [])
+        self.saved.assert_not_called()
+        self.compose.assert_not_called()
+        self.backups.ensure.assert_not_called()
+        installer.save.assert_not_called()
+        self.health.assert_not_called()
 
     def test_bad_credentials_block_direct_start_before_service_changes(self):
         self.saved.side_effect = RuntimeError('invalid saved environment')

@@ -1,3 +1,4 @@
+from app.models.store_channels import StoreChannel
 from app.models.subscription_deletion import SubscriptionDeletion
 from app.models.subscription_reminder import SubscriptionReminderRun, SubscriptionReminderRecipient
 from app.models.reseller_cabinet import ResellerAccountBinding, ResellerManagementAudit

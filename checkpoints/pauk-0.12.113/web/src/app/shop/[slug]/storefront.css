@@ -1,0 +1,63 @@
+.storefront {
+  --store-color: color-mix(in srgb, var(--shop-accent) 72%, white);
+  --store-button: color-mix(in srgb, var(--shop-accent) 50%, white);
+  --store-border: color-mix(in srgb, var(--shop-accent) 30%, #2c333b);
+  --store-wash: color-mix(in srgb, var(--shop-accent) 8%, #101318);
+  background: radial-gradient(ellipse at 18% 6%,var(--store-wash),transparent 65%),#0b0d10;
+}
+.storefront .pauk-commerce {--accent:var(--store-color);--accent-soft:var(--store-wash);--success:var(--store-color)}
+.storefront .pauk-commerce .customer-tabs button[aria-current=page],.storefront .pauk-commerce .customer-icon-large,.storefront .commerce-intent-icon {background:var(--store-wash);color:var(--store-color);box-shadow:inset 0 0 0 1px var(--store-border)}
+.storefront .pauk-commerce .commerce-intents button[aria-pressed=true],.storefront .pauk-commerce .commerce-plans button[aria-pressed=true],.storefront .pauk-commerce .commerce-gateway[aria-pressed=true] {border-color:var(--store-color);background:var(--store-wash)}
+.storefront .subscription-brand strong,.storefront .commerce-summary strong,.storefront .commerce-summary-brand span {overflow-wrap:anywhere;min-width:0}
+.storefront .subscription-brand strong {font-size:clamp(17px,2.4vw,25px);max-width:38ch;line-height:1.16}
+.storefront .subscription-header {height:auto;min-height:84px;padding:14px 0}
+.storefront .subscription-header-label,.storefront .customer-header-actions {flex:none}
+.storefront .store-badge {flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--store-button);color:#101518;font:800 25px/1 system-ui,sans-serif;box-shadow:inset 0 0 0 4px #fff3}
+.storefront .pauk-commerce .customer-welcome {align-items:start;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,6vw,80px);padding-top:clamp(32px,5vw,68px)}
+.storefront .store-intro {min-width:0;align-self:start;overflow-wrap:anywhere}
+.storefront .store-intro .subscription-kicker,.storefront .customer-text-button,.storefront .commerce-intro .subscription-kicker {color:var(--store-color)}
+.storefront .customer-welcome .store-intro h1 {margin:10px 0 16px;line-height:1.08;letter-spacing:-.043em;font-size:clamp(34px,4.4vw,62px)}
+.storefront .store-intro h2 {font-size:21px;margin:32px 0 12px;letter-spacing:-.02em}
+.storefront .store-description {font-size:17px;line-height:1.58;color:#c2c9d0;max-width:54ch;white-space:pre-line}
+.storefront .store-offers {display:grid;gap:10px}
+.storefront .store-offer {display:grid;align-items:center;gap:14px;grid-template-columns:20px minmax(0,1fr) auto;padding:16px 18px;border:1px solid #383e42;border-radius:16px;background:#15191c;color:#f7f9fa}
+.storefront .store-offer:is(:hover,[aria-current=true]) {border-color:var(--store-color);background:var(--store-wash)}
+.storefront .store-offer:focus-visible {outline:3px solid var(--store-button);outline-offset:3px}
+.storefront .store-radio {width:18px;height:18px;border:1px solid #818b90;border-radius:50%}
+.storefront .store-offer[aria-current=true] .store-radio {border:5px solid var(--store-color)}
+.storefront .store-offer-title {display:grid;gap:4px;line-height:1.4}
+.storefront .store-offer-title small {color:#b4bdc5;font-size:13px}
+.storefront .store-amount {font-size:19px;letter-spacing:-.03em;color:var(--store-color);font-variant-numeric:tabular-nums}
+.storefront .store-intro .customer-note {margin:14px 0 0}
+.storefront .pauk-commerce .customer-login-card {background:#15191d;border-color:#32383e;scroll-margin-top:16px;margin-left:auto;width:100%;min-width:0}
+.storefront .customer-login-card h2 {overflow-wrap:anywhere}
+.storefront .pauk-commerce .customer-login-card form .customer-note {margin-top:12px}
+.storefront .pauk-commerce .customer-button.primary {background:var(--store-button);border-color:var(--store-button);color:#0a121a}
+.storefront .pauk-commerce .customer-button.primary:hover {filter:brightness(.93)}
+.storefront .commerce-intents {grid-template-columns:repeat(2,minmax(0,1fr))}
+.storefront .commerce-intro h1 {overflow-wrap:anywhere}
+.storefront .commerce-summary-brand .store-badge {width:42px}
+.storefront .commerce-summary-brand>span:nth-child(2){min-width:0}
+@media(max-width:800px){
+  .storefront .pauk-commerce .customer-welcome {grid-template-columns:minmax(0,1fr);gap:26px}
+  .storefront .pauk-commerce .customer-login-card {max-width:none;margin:0}
+  .storefront .store-intro {order:0}
+  .storefront .store-offer {padding:14px;gap:10px}
+  .storefront .store-amount {font-size:16px}
+}
+@media(max-width:540px){
+  .storefront .pauk-commerce .subscription-header {min-height:72px;gap:10px}
+  .storefront .subscription-brand strong {font-size:17px}
+  .storefront .store-badge {width:36px;height:36px;border-radius:12px;font-size:21px}
+  .storefront .store-intro h2 {margin-top:22px}
+  .storefront .pauk-commerce .customer-tabs {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:4px}
+  .storefront .pauk-commerce .customer-tabs button {grid-column:span 2;display:grid;place-items:center;min-width:0;padding:8px 1px;line-height:1.28;white-space:normal;text-align:center;min-height:44px}
+  .storefront .pauk-commerce .customer-tabs button:nth-last-child(-n+2) {grid-column:span 3}
+  .storefront .pauk-commerce .customer-tabs button span {display:none}
+  .storefront .commerce-intents strong {min-height:0}
+  .storefront .commerce-intents>button {padding:10px}
+  .storefront .commerce-intents small {white-space:normal}
+  .storefront .store-offer {grid-template-columns:18px minmax(0,1fr)}
+  .storefront .store-amount {grid-column:2}
+  .storefront .pauk-commerce .customer-login-card {padding:20px}
+}
