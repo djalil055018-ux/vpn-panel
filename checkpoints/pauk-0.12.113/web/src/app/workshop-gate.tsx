@@ -43,9 +43,15 @@ function StaffForm({ notice }: { notice?: string }) {
       <p className="mc-kicker">Микроцех</p>
       <h1>Вход для сотрудников</h1>
       <p className="mc-lead">Введите логин и пароль мастерской.</p>
-      {notice && <p className="mc-warning" role="alert">{notice === "wait"
-        ? "Слишком много попыток. Подождите минуту и попробуйте снова."
-        : "Войти не удалось. Проверьте логин и пароль."}</p>}
+      {notice && (
+        <p className="mc-warning" role="alert">
+          {notice === "expired"
+            ? "Время входа истекло. Войдите в мастерскую ещё раз."
+            : notice === "wait"
+              ? "Слишком много попыток. Подождите минуту и попробуйте снова."
+              : "Войти не удалось. Проверьте логин и пароль."}
+        </p>
+      )}
       <form className="workshop-form" action={enterWorkshop}>
         <label>Логин<input type="text" name="workshop_user" autoComplete="section-workshop username" required maxLength={64} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus /></label>
         <label>Пароль<input type="password" name="workshop_password" autoComplete="section-workshop current-password" required maxLength={512} /></label>

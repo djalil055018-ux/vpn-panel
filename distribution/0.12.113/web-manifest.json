@@ -321,12 +321,12 @@
       "sha256": "fbfe4196eb776874a230069bf121993482f2fa96621f04c600d93b02782a6ec3"
     },
     "src/app/layout.tsx": {
-      "bytes": 833,
-      "sha256": "36e27ebe86a3d2b0aa737d153f22e99c6d720632b75f2e2b0812829934f8b72e"
+      "bytes": 1072,
+      "sha256": "217dc9f637f899ed2f5b00114410fc43b3289e2fc107457fd70df5485ede20c8"
     },
     "src/app/login/page.tsx": {
-      "bytes": 3763,
-      "sha256": "39b189d3c2dc68288a5a2bf6605416687bcef58e3361149f619baba9cec8b6e4"
+      "bytes": 4042,
+      "sha256": "ed6aea364fdaf3a4fd9c9ae96a737fc1ca7e000f807e27198168626f55a73fdc"
     },
     "src/app/monitor/page.tsx": {
       "bytes": 4974,
@@ -533,8 +533,8 @@
       "sha256": "582a7fd7cce0f094ad39722a8f3fe8a0d67a106d5173913806e460ec57164990"
     },
     "src/app/workshop-gate.tsx": {
-      "bytes": 8147,
-      "sha256": "ac76f3fa7747fcd4a3e156b18b62f2fb528f7b64d197450e6d2e5d18fdc7596b"
+      "bytes": 8340,
+      "sha256": "48008b6848f93cc3acb3ae6a91cd4b79e4ceebbbdec4c977762fc1c9c9636e8b"
     },
     "src/app/workshop.css": {
       "bytes": 7362,
@@ -1165,8 +1165,8 @@
       "sha256": "bd67fdce41a4074f43b9692902fbbd20f39fa46b0fe374d782f1ebb04af410f1"
     },
     "src/proxy.ts": {
-      "bytes": 809,
-      "sha256": "5486b75d79273b06b7bba8cfd673d08cc19d5dd9cabd948cc49d8f3d3e80d14a"
+      "bytes": 1353,
+      "sha256": "20e17865ddc6f6cf7c082a535ce88006ebab3dc3e2b72e22dbe26524a3272877"
     },
     "tests/agent-bootstrap-release.test.mjs": {
       "bytes": 2488,

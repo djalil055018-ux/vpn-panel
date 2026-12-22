@@ -47,6 +47,11 @@ export default async function LoginPage({
     await searchParams;
 
   if (!await waitingForPanel()) {
+    // A PAUK form was submitted after the first sign-in had expired.
+    // Send the operator back to the staff form, keeping both logins separate.
+    if (query.error === "invalid" || query.error === "rate_limit") {
+      redirect("/login?access=1&notice=expired");
+    }
     return <WorkshopGate staff={query.access === "1"} notice={query.notice} />;
   }
 

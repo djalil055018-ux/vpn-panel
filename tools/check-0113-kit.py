@@ -84,9 +84,9 @@ def manifest(root, spec):
 
 
 INSTALL_MAP = DIST + 'install-inputs.json'
-INSTALL_SHA = 'ee3862d02c961880d5fe4e3950a6f0a124faf1114c5bd8dd2381b37fbfa7d5c8'
+INSTALL_SHA = '3276c2d3572ac61b471c7a16900100feb0c6faa68428d136f9617c2ebebf7b41'
 # Release packaging receipt. No local builder or private files are needed.
-M56_INPUT_SHA = '1cd33de886bd9abcf6850c7cdda8a61d91fbd5cc573ec146443f8cfe42148cc6'
+M57_INPUT_SHA = '58ff013f32ac0e12f8ae6956d1bd5b3b0ce0a81214b10b1d6a52d3b51f5ee039'
 BASE_WEB = 'checkpoints/pauk-0.12.103/web/'
 BASE_DIST = 'distribution/0.12.103/'
 
