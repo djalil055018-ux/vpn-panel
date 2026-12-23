@@ -45,7 +45,7 @@ class ShopTests(unittest.TestCase):
         self.pin = tls.identity(self.live)
 
     def expected(self, pair):
-        merchant = dict(version='2.1.27',project='pauk-commerce',phase='ready',
+        merchant = dict(version='2.1.28',project='pauk-commerce',phase='ready',
                         tls_certificate=str(shop.ENV/'tls/certificate.pem'),tls_key=str(shop.ENV/'tls/private-key.pem'),
                         tls=dict(mode='supplied',certificate_sha256=tls.digest(pair[0]),private_key_sha256=tls.digest(pair[1])),
                         unchanged={'store':'sample','rate':50})

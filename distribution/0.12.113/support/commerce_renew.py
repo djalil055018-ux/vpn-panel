@@ -39,7 +39,7 @@ class Receipts:
         current = self.documents()
         self.merchant = json.loads(current[self.install])
         m = self.merchant
-        require(m['phase']=='ready' and m['version']=='2.1.27' and m['project']=='pauk-commerce')
+        require(m['phase']=='ready' and m['version']=='2.1.28' and m['project']=='pauk-commerce')
         require(m['tls']['mode']=='supplied' and set(m['tls'])=={'mode','certificate_sha256','private_key_sha256'})
         require((m['tls_certificate'],m['tls_key']) == tuple(str(ENV/'tls'/n) for n in FILES))
         self.links = None if current[self.seller] is None else json.loads(current[self.seller])

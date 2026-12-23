@@ -44,7 +44,7 @@ class CommerceStartupTests(unittest.TestCase):
         self.addCleanup(stack.close)
         self.stdout = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
         self.state = dict(phase='ready', environment_sha256='fixture', image_id='image',
-                          nonce='a' * 48, version='2.1.27')
+                          nonce='a' * 48, version='2.1.28')
         self.runtime = Mock()
         self.runtime.lock.side_effect = lambda _: contextlib.nullcontext()
         self.runtime.objects.return_value = []
@@ -82,7 +82,7 @@ class CommerceStartupTests(unittest.TestCase):
         self.fail(f'Unexpected command {args!r}')
 
     def test_other_release_is_rejected_before_startup(self):
-        for version in ('2.1.26', '2.1.28', None):
+        for version in ('2.1.26', '2.1.27', '2.1.29', None):
             for phase in ('prepared', 'starting', 'ready'):
                 with self.subTest(version=version, phase=phase), self.assertRaisesRegex(RuntimeError, 'release mismatch'):
                     installer.start(dict(self.state, phase=phase, version=version))

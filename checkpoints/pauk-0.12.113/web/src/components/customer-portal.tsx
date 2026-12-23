@@ -10,7 +10,7 @@ import { CustomerSubscriptionDelete } from "@/components/customer-subscription-d
 import { PurchaseRequests } from "@/lib/customer-purchase-requests";
 import type { PublicSubscription } from "@/lib/public-subscription";
 import { PlanCheckout, PaymentDetails, pendingPayment, money, type Account, type Plan, type Order, type PurchaseIntent } from "@/components/customer-commerce";
-import { mergePayment, subscriptionName, subscriptionExpiry, orderPurpose } from "@/lib/customer-commerce-state";
+import { mergePayment, subscriptionName, subscriptionExpiry, orderPurpose, payableMethods } from "@/lib/customer-commerce-state";
 import { trafficLabel } from "@/lib/public-subscription";
 
 type Overview = { profile: { name: string; telegram?: string; mode?: string }; subscriptions: Account[]; plans: Plan[]; gateways: { code: string; name: string }[]; features: { sales: boolean; sales_message?: string; trial: boolean; trial_days: number; devices: boolean; revoke: boolean; extra_device: boolean; extra_device_rub: number; affiliate: boolean } };
@@ -201,6 +201,9 @@ export function CustomerPortal({ personalToken, onBack, store, start = "subscrip
     const targetId = intent === "new" ? 0 : accountId;
     const offer = (intent === "renew" && selectedAccount?.renewal_plans || overview?.plans)?.find(row => row.id === planId);
     if (store && !offer) throw new Error("Тариф изменился. Обновите страницу и выберите доступный тариф.");
+    if (!payableMethods(offer, overview?.gateways ?? []).some(method => method.code === gateway)) {
+      throw new Error("Выберите доступный способ оплаты для этого тарифа.");
+    }
     const payload = { ...(store ? { quoted_rub: offer?.rub } : {}), plan_id: planId, account_id: targetId > 0 ? targetId : null, gateway, ...(targetId === -1 ? { subscription_token: currentProof } : {}) };
     const key = JSON.stringify(payload);
     const result = await portalApi<{ order: Order }>("orders", "POST", { ...payload, request_key: purchases.current.keyFor(key) });

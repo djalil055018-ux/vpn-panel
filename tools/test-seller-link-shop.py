@@ -53,7 +53,7 @@ def fixture(activity=True, acme=False, supplied=(), names=('bot', 'postgres', 'r
     env = config.environment({**values, **pair, 'WEB_PROXY_SECRET': PROXY})
     raw = config.env_bytes(env)
     nonce, image = 'd'*48, 'sha256:' + 'a'*64
-    state = dict(schema=1, phase='ready', project=commerce.PROJECT, nonce=nonce, version='2.1.27',
+    state = dict(schema=1, phase='ready', project=commerce.PROJECT, nonce=nonce, version='2.1.28',
                  input_sha256=digest(config.env_bytes(values)), environment_sha256=digest(raw),
                  source_sha256='e'*64, image_id=image, panel_origin=PANEL, public_origin=SHOP)
     if activity:

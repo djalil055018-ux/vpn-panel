@@ -2,7 +2,7 @@ name: pauk-commerce
 
 services:
   bot:
-    image: pauk-commerce-bot:2.1.27
+    image: pauk-commerce-bot:2.1.28
     build: .
     restart: unless-stopped
     env_file:

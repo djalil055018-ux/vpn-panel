@@ -127,9 +127,23 @@ async def prices_for_shop(session,profile,plans):
     return [PlanOffer(plan,overrides[plan.id].price_rub,overrides[plan.id].price_stars) if plan.id in overrides else PlanOffer(plan,plan.price_rub,plan.price_stars) for plan in plans]
 
 
+def payable_shop_stars(stars: int) -> int:
+    """Return a display-only amount. Seller invoices must split in whole Stars."""
+    return stars if stars > 0 and stars % 2 == 0 else 0
+
+
 async def customer_plans(session,user_id,plans,account_id=None):
     profile=await shop_for_purchase(session,user_id,account_id)
-    return await prices_for_shop(session,profile,plans),profile
+    offers=await prices_for_shop(session,profile,plans)
+    if profile is None:
+        return offers, None
+    # Keep stored prices, invoice snapshots and the seller's editor untouched.
+    visible=[]
+    for offer in offers:
+        stars=payable_shop_stars(offer.price_stars)
+        if offer.price_rub > 0 or stars > 0:
+            visible.append(PlanOffer(offer.plan,offer.price_rub,stars))
+    return visible,profile
 
 
 async def catalog_for_shop(session,profile):

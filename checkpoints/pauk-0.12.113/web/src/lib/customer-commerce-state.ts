@@ -44,3 +44,16 @@ export function subscriptionExpiry(account: { unavailable?: boolean; delete_pend
   if (!Number.isFinite(value.getTime())) return "Срок подписки уточняется";
   return `Действует до ${new Intl.DateTimeFormat("ru", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Moscow" }).format(value)}`;
 }
+
+// The shop API already excludes amounts incompatible with its share rules.
+// Direct purchases may have a valid odd Star amount. Never round a price here.
+export function payableMethods<T extends { code: string }>(
+  plan: { rub: number; stars: number } | undefined, methods: readonly T[],
+): T[] {
+  if (!plan) return [];
+  return methods.filter(method => {
+    const value = method.code === "TELEGRAM_STARS" ? plan.stars
+      : method.code === "MANUAL_RUB" || method.code === "YOOMONEY_RUB" ? plan.rub : 0;
+    return Number.isSafeInteger(value) && value > 0;
+  });
+}

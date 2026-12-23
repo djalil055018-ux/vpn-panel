@@ -1,10 +1,18 @@
 {
   "schema": 1,
-  "version": "2.1.27",
+  "version": "2.1.28",
   "files": {
     ".dockerignore": {
       "size": 84,
       "sha256": "a85ea88cbc3bc538c631b1d708328e492b3f7f2fea32375a6aff4673f7d3533a"
+    },
+    "Dockerfile": {
+      "size": 1578,
+      "sha256": "e222b24ef45d08990144bb29a3cb19f9594da518e1f05853b4b5f468b21e56c4"
+    },
+    "VERSION": {
+      "size": 8,
+      "sha256": "eb2205a4a4803ebb0f706dd8a29cdc392106fdb977bad176b983bc244949eb77"
     },
     "app/__init__.py": {
       "size": 0,
@@ -399,8 +407,8 @@
       "sha256": "3366e8b589e72828b3717921d0eef33ccd1720727973a1376bec84fc015ec9c3"
     },
     "app/services/reseller_pricing.py": {
-      "size": 23339,
-      "sha256": "06418487a2951e713f031f448d415441c66dd88223cf544b749f6a504b68bcd9"
+      "size": 23882,
+      "sha256": "cd99b8e733dc63c672ea7b96057318c86d264e7df390b6d19d331424003e1430"
     },
     "app/services/sales.py": {
       "size": 44017,
@@ -431,8 +439,8 @@
       "sha256": "a156f655b4a04c2f4283c6b29efdd0dce78c68c1fb1bd1366b7f112a99ab9142"
     },
     "app/services/store_bots.py": {
-      "size": 15029,
-      "sha256": "80911aeb4fc443e5b3258b14c02b454a1a0bc42607389069739c4205aa4e2b3f"
+      "size": 15355,
+      "sha256": "ea51fe91a785e3460801dc0292ae3e03fd99c10162daf586b30293bb0e458e71"
     },
     "app/services/store_channels.py": {
       "size": 11945,
@@ -576,11 +584,7 @@
     },
     "compose.yml": {
       "size": 3193,
-      "sha256": "5a5ec3601c04a6b09b0d21a6beae5c6d38724f944b53cd41ed8529f121dc3a3e"
-    },
-    "Dockerfile": {
-      "size": 1578,
-      "sha256": "9dad06f8596e2662dbb3ce72ac563ef0c5a9efb2755300b9cfd5e177e3c2360a"
+      "sha256": "bd8b75b05b0c73edf7c827959294e292aa77f94738e94f9fc7d77d54d1f4fea5"
     },
     "init-database.sh": {
       "size": 642,
@@ -615,8 +619,8 @@
       "sha256": "727508c7c2af66835c8afc037b6180fcf6be766b5402822f4961416dfc9dfde1"
     },
     "tests/test_store_bots.py": {
-      "size": 17597,
-      "sha256": "c835fe7cc835f7453796302cfdf6ebc9b5009099b9eb19abb4dcc4533f0026b1"
+      "size": 24126,
+      "sha256": "4a8aa8cdb252e8ed4e7aeb3869d4d8e914952124dde5e29b92e665da72ff393c"
     },
     "tests/test_store_channels.py": {
       "size": 10732,
@@ -625,10 +629,6 @@
     "tests/test_storefront.py": {
       "size": 11422,
       "sha256": "c7ef7b9ba9ca205bedb2be588d2c79a42f5e0cb3c0983eabda57df75e6ecf219"
-    },
-    "VERSION": {
-      "size": 8,
-      "sha256": "c87aaeba4382f44bac263a1b98f380d4d9742be27ea629efa5f2a34f8948713c"
     }
   }
 }

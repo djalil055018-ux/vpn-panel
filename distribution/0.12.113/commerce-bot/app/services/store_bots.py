@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.db.session import SessionFactory
 from app.models.affiliate import ResellerProfile
 from app.services.affiliate import format_minor
-from app.services.reseller_pricing import catalog_for_shop, seller_sales_page
+from app.services.reseller_pricing import catalog_for_shop, payable_shop_stars, seller_sales_page
 from app.services.seller_auth import SLUG, cabinet_url, profile_for_telegram
 from app.services.seller_lifecycle import is_active_seller
 from app.services.store_channels import StoreBot, USERNAME, active_store_bot, active_store_bots
@@ -88,20 +88,23 @@ def _page_buttons(action: str, page: int, total: int):
     return [result] if result else []
 
 
-async def _prices(session, profile, *, website: bool, page: int):
+async def _prices(session, profile, *, website: bool, page: int, editing: bool = False):
     if website:
         offers = await shop_plans(session, profile)
         items = [(p.name, p.duration_days, p.price_rub, 0) for p in offers]
     else:
         catalog = await catalog_for_shop(session, profile)
-        items = [(p["name"], p["days"], p["rub"], p["stars"]) for p in catalog]
+        items = [(p["name"], p["days"], p["rub"], p["stars"]) for p in catalog
+                 if editing or p["rub"] > 0 or payable_shop_stars(p["stars"])]
     lines = []
     for name, days, rub, stars in items[page * _PAGE:(page + 1) * _PAGE]:
         prices = []
         if rub > 0:
             prices.append(f"{rub} ₽")
-        if stars > 0:
+        if payable_shop_stars(stars):
             prices.append(f"{stars} ⭐")
+        elif editing and stars > 0:
+            prices.append("Stars недоступны. Укажите чётную цену в кабинете")
         lines.append(f"{_single_line(name)} · {days} дн. · {' / '.join(prices) or 'Нет цены'}")
     return lines or ["На этой странице пока нет тарифов."], len(items)
 
@@ -163,7 +166,7 @@ async def _menu(session, channel: StoreBot, user_id: int, action: str, page: int
     else:
         website = channel.site_enabled and action != "prices"
         text.append("Тарифы на сайте" if website else "Тарифы в Telegram")
-        lines, total = await _prices(session, profile, website=website, page=page)
+        lines, total = await _prices(session, profile, website=website, page=page, editing=seller and action == "prices")
         text.extend(lines)
         buttons.extend(_page_buttons("plans" if action != "prices" else "prices", page, total))
         if channel.site_enabled:

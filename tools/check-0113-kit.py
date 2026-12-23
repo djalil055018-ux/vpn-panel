@@ -27,7 +27,7 @@ vault_revision historical/account_map-0.1.0 historical/backup_companions-0.1.4
 historical/platform-backup-companions historical/native_companions-ef49""".split()
 MANIFESTS = (
     ('web-manifest.json', '0.12.113', WEB, 'bytes', 316),
-    ('commerce-bot/source-manifest.json', '2.1.27', DIST+'commerce-bot/', 'size', 157),
+    ('commerce-bot/source-manifest.json', '2.1.28', DIST+'commerce-bot/', 'size', 157),
     ('backup/source-manifest.json', '0.2.3', DIST+'backup/', 'size', 21),
     ('observer-source.json', '0.2.0', '', None, 53),
     ('seller-links-source.json', '0.12.113', '', None, 63),
@@ -84,9 +84,9 @@ def manifest(root, spec):
 
 
 INSTALL_MAP = DIST + 'install-inputs.json'
-INSTALL_SHA = '37c75436f365a37170d6201e19c539c3029190f7b6a4d3ed11d713e6aa21bed1'
+INSTALL_SHA = 'f0de54fb40e77733a3e6f6328daae784a8247ae0cc3831a66183f501495f6e9c'
 # Release packaging receipt. No local builder or private files are needed.
-M58_INPUT_SHA = '7de7fbc2eec1cf11c07f35f587e2a2509d4514dcef228f8207ec3af656eb9943'
+M62_INPUT_SHA = '6ca339530e263e1acf5051ba62c357ad3a0118a0ceea088b9b31bc24592dccd9'
 BASE_WEB = 'checkpoints/pauk-0.12.103/web/'
 BASE_DIST = 'distribution/0.12.103/'
 

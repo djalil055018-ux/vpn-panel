@@ -673,16 +673,16 @@
       "sha256": "45b3ee81028770b8eb9bd0a0200df7e72cbc8a3adc71f494414cbf50fe3f3413"
     },
     "src/components/customer-commerce.tsx": {
-      "bytes": 22916,
-      "sha256": "2d1558b4860d10edd8989fa41551f38485cbaf44eaaa757bbee82b2167d4cda8"
+      "bytes": 23576,
+      "sha256": "c8fbd79b2628e3cc07503b3e72c600674b169fa353d1c0584247e2722fcbc205"
     },
     "src/components/customer-payment-cancel.tsx": {
       "bytes": 2960,
       "sha256": "382af7874a2b4007b06d211e8a0b3e983b357128b35f9253012360c29e1d5d67"
     },
     "src/components/customer-portal.tsx": {
-      "bytes": 46267,
-      "sha256": "d6d4ad09ba9abdbac887dc1e3efff717ddaae82a3ae70dfd83c09856e1461301"
+      "bytes": 46509,
+      "sha256": "4a20b43b02c0ac5caed5e72e9b0d7ba91b2e641440152f1c06c2d6bd9460edb4"
     },
     "src/components/customer-subscription-delete.tsx": {
       "bytes": 3170,
@@ -817,8 +817,8 @@
       "sha256": "084788a8bc7214ae32055ee1966e8d4d9a35912e23795e1035258f0f350a7191"
     },
     "src/components/seller-parts.tsx": {
-      "bytes": 4745,
-      "sha256": "2ae7729430934761d74ac5973ea78960b6ffbbfcb6d1cef18ef3184acf44b641"
+      "bytes": 4882,
+      "sha256": "a76c8a93ffc77d0514520c77a5b59112319d52909fc16cf07c43e5b35238614b"
     },
     "src/components/seller-workspace.tsx": {
       "bytes": 24095,
@@ -1025,8 +1025,8 @@
       "sha256": "b878bc6beeb5c332339c89014032f5fe86293af7c3bac9a5a376bab9656745d3"
     },
     "src/lib/customer-commerce-state.ts": {
-      "bytes": 2318,
-      "sha256": "c65542eb0c3d86687ab4fd010d7dc653c8510b6250a5f9baa72684cf4e8ee0cd"
+      "bytes": 2904,
+      "sha256": "73b13d708617e9a78a99aa889f6d49b8eb7a54df61c98a157eb41967a95889d3"
     },
     "src/lib/customer-purchase-requests.ts": {
       "bytes": 1123,

@@ -19,13 +19,13 @@ from urllib.parse import urlsplit
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 PANEL = ROOT/'tools/panel-tls.py'
-if PANEL.resolve()!=PANEL or hashlib.sha256(PANEL.read_bytes()).hexdigest()!='c3ca146a357b92eda8179f457fb74a7931d05abf2336625c32edb79d6e5df302':
+if PANEL.resolve()!=PANEL or hashlib.sha256(PANEL.read_bytes()).hexdigest()!='cafb288ddff7d1f824ab6892076a6b8cbbf9373abb3be7130aab9b8b47acdb8f':
     raise SystemExit('Incomplete renewal package')
 spec = importlib.util.spec_from_file_location('panel_cli', PANEL)
 panel = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(panel)
 route, tls = panel.route, panel.tls
-renew = panel.module(panel.SUPPORT/'commerce_renew.py', '879467e32449e43e5ec0bbfab7c941301cba43455b52900f9d44fec2c64a82d3')
+renew = panel.module(panel.SUPPORT/'commerce_renew.py', 'ff039590ec7f5e223647da3a64c07a749ff07b3999a0f652c5cfb296ccad1bf6')
 SERVICE = 'pauk-commerce-backup.service'
 
 
@@ -42,7 +42,7 @@ def probe(host, leaf, timeout=22):
             response = client.getresponse()
             tls.require(response.status==200)
             data = json.loads(response.read(16384))
-            tls.require(data.get('status')=='ok' and data.get('version')=='2.1.27')
+            tls.require(data.get('status')=='ok' and data.get('version')=='2.1.28')
             return
         except (OSError,ValueError,http.client.HTTPException):
             if time.monotonic()>=deadline:

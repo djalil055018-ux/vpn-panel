@@ -158,6 +158,108 @@ class StoreBots(unittest.IsolatedAsyncioTestCase):
             await self.bots._answer(bot, channel, event, MANAGER)
         return self.transport.replies[-1] if len(self.transport.replies) > count else None
 
+    async def inherited_offer(self, session, rub=301):
+        plan = Plan(id=2, name="Год", duration_days=365, price_rub=rub,
+                    price_stars=101, squad_uuids=["fixture"], sort_order=1)
+        session.add(plan)
+        await session.commit()
+        return plan
+
+    async def test_odd_shop_stars_buyer_and_editor(self):
+        from app.services.reseller_pricing import catalog_for_shop, customer_plans
+        async with self.factory() as session:
+            plan = await self.inherited_offer(session)
+            offers, profile = await customer_plans(session, 14, [plan])
+            self.assertEqual(profile.id, 2)
+            self.assertEqual([(p.price_rub, p.price_stars) for p in offers], [(301, 0)])
+            editor = next(p for p in await catalog_for_shop(session, profile) if p["id"] == 2)
+            self.assertFalse(editor["custom"])
+            self.assertEqual((editor["rub"], editor["stars"], editor["stars_seller"]), (301, 101, None))
+            self.assertEqual(plan.price_stars, 101)
+            self.assertFalse(session.dirty)
+        telegram = await self.ask(update(BUYER), self.other)
+        self.assertIn("Год · 365 дн. · 301 ₽", telegram.text)
+        self.assertNotIn("101 ⭐", telegram.text)
+        self.assertNotIn("Укажите чётную", telegram.text)
+        self.assertIn("506 ⭐", telegram.text)
+        seller = await self.ask(update(BOB, callback="prices:0", bot_id=SECOND), self.other)
+        self.assertIn("Укажите чётную цену", seller.text)
+        web = await self.ask(update(BUYER))
+        self.assertIn("301 ₽", web.text)
+        self.assertNotIn("101 ⭐", web.text)
+
+    async def test_odd_shop_stars_only_pagination(self):
+        from app.services.reseller_pricing import customer_plans
+        async with self.factory() as session:
+            plan = await self.inherited_offer(session, rub=0)
+            for i in range(3, 12):
+                session.add(Plan(id=i, name=f"Hidden {i}", duration_days=7,
+                                 price_rub=0, price_stars=101, sort_order=1))
+            await session.commit()
+            offers, profile = await customer_plans(session, 14, [plan])
+            self.assertEqual((offers, profile.id), ([], 2))
+        buyer = await self.ask(update(BUYER), self.other)
+        self.assertNotIn("Год", buyer.text)
+        self.assertNotIn("Hidden", buyer.text)
+        self.assertIn("505 ₽", buyer.text)
+        self.assertNotIn("plans:1", links(buyer))
+        seller = await self.ask(update(BOB, callback="prices:0", bot_id=SECOND), self.other)
+        self.assertIn("Год", seller.text)
+        self.assertIn("prices:1", links(seller))
+
+    async def test_odd_shop_stars_renewal_follows_binding(self):
+        from app.models.reseller_cabinet import ResellerAccountBinding
+        from app.models.vpn_account import VpnAccount
+        from app.services.reseller_pricing import customer_plans, offer_json, update_shop_price
+        async with self.factory() as session:
+            plan = await self.inherited_offer(session)
+            # Buyer 3 normally shops at store 1. This subscription belongs to store 2.
+            session.add(VpnAccount(id=1, telegram_user_id=3, remnawave_user_id=500))
+            session.add(ResellerAccountBinding(remote_id=500, profile_id=2, buyer_user_id=3))
+            await session.commit()
+            shop = await session.get(ResellerProfile, 1)
+            await update_shop_price(session, shop, plan.id, 333, 102, 0)
+            initial, first = await customer_plans(session, 3, [plan])
+            renewal, second = await customer_plans(session, 3, [plan], account_id=1)
+            self.assertEqual((first.id, initial[0].price_rub, initial[0].price_stars), (1, 333, 102))
+            self.assertEqual((second.id, renewal[0].price_rub, offer_json(renewal[0])["stars"]), (2, 301, 0))
+
+    async def test_odd_shop_stars_invoices_and_exact_split(self):
+        from fastapi import HTTPException
+        from app.services.commerce import create_order
+        from app.services.reseller_pricing import (credit_sale, customer_plans, order_terms,
+                                                   update_shop_price)
+        async with self.factory() as session:
+            plan = await self.inherited_offer(session)
+            direct, buyer = await session.get(TelegramUser, 1), await session.get(TelegramUser, 14)
+            direct_plans, owner = await customer_plans(session, direct.id, [plan])
+            self.assertIsNone(owner)
+            self.assertEqual(direct_plans[0].price_stars, 101)
+            invoice = await create_order(session, user=direct, plan=plan, target_vpn_account_id=None)
+            self.assertEqual((invoice.currency, invoice.amount), ("XTR", 101))
+            self.assertIsNone(await order_terms(session, order_id=invoice.id))
+            with self.assertRaises(HTTPException) as unavailable:
+                await create_order(session, user=buyer, plan=plan, target_vpn_account_id=None)
+            self.assertEqual(unavailable.exception.status_code, 409)
+            rub = await create_order(session, user=buyer, plan=plan, target_vpn_account_id=None,
+                                     payment_method="MANUAL_RUB")
+            shop = await session.get(ResellerProfile, 2)
+            await update_shop_price(session, shop, plan.id, 399, 102, 0)
+            active, _ = await customer_plans(session, buyer.id, [plan])
+            self.assertEqual((active[0].price_rub, active[0].price_stars), (399, 102))
+            stars = await create_order(session, user=buyer, plan=plan, target_vpn_account_id=None)
+            await update_shop_price(session, shop, plan.id, 455, 122, 1)
+            for order, currency, amount, half in ((rub, "RUB", 301, 15050), (stars, "XTR", 102, 51)):
+                self.assertEqual((order.currency, order.amount), (currency, amount))
+                terms = await order_terms(session, order_id=order.id)
+                self.assertEqual(terms.plan_snapshot["price_stars"], 101 if currency == "RUB" else 102)
+                order.status, order.paid_at = "APPLIED", datetime.now(UTC)
+                await session.commit()
+                credit = await credit_sale(session, order=order)
+                self.assertEqual((credit.profile_id, credit.owner_minor, credit.seller_minor), (2, half, half))
+                self.assertEqual((await credit_sale(session, order=order)).id, credit.id)
+            self.assertEqual((plan.price_rub, plan.price_stars), (301, 101))
+
     async def test_validation_is_read_only_and_errors_do_not_include_credentials(self):
         verify = self.bots.verify_store_bot
         for value in (token(MAIN), token(MAIN).replace("f", "g"), token(FIRST) + " ", "bad"):

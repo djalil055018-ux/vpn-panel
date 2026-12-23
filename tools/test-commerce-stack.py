@@ -18,7 +18,7 @@ def run(args, **kwargs):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path(__file__).parents[1]/"distribution/0.12.113/commerce-bot")
-    parser.add_argument("--image", default="pauk-commerce-bot:2.1.27")
+    parser.add_argument("--image", default="pauk-commerce-bot:2.1.28")
     args=parser.parse_args()
     if os.geteuid()!=0:parser.error("Run as root on the test Docker host")
     source=args.source.resolve(strict=True)
