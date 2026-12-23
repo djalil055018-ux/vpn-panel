@@ -1,0 +1,634 @@
+{
+  "schema": 1,
+  "version": "2.1.28",
+  "files": {
+    ".dockerignore": {
+      "size": 84,
+      "sha256": "a85ea88cbc3bc538c631b1d708328e492b3f7f2fea32375a6aff4673f7d3533a"
+    },
+    "Dockerfile": {
+      "size": 1578,
+      "sha256": "e222b24ef45d08990144bb29a3cb19f9594da518e1f05853b4b5f468b21e56c4"
+    },
+    "VERSION": {
+      "size": 8,
+      "sha256": "eb2205a4a4803ebb0f706dd8a29cdc392106fdb977bad176b983bc244949eb77"
+    },
+    "app/__init__.py": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/bot/__init__.py": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/bot/handlers/__init__.py": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/bot/handlers/admin_backups.py": {
+      "size": 16315,
+      "sha256": "81aefec5810f206c8db3aec434a5e2eff3b020dc0735c6aac7682c5b50680ded"
+    },
+    "app/bot/handlers/admin_clients.py": {
+      "size": 52801,
+      "sha256": "09325267917a58614b6f0d17aeefab5ac3d57bb23d89fc37331e8551209c7973"
+    },
+    "app/bot/handlers/admin_commerce.py": {
+      "size": 38315,
+      "sha256": "48e9eba00a2b88ad06fd557761d6c0e0d9cf73d6300bf6ca69132f8a988fac42"
+    },
+    "app/bot/handlers/admin_control.py": {
+      "size": 21835,
+      "sha256": "efde82e7fd264eb3cd3c222802aa0cf727766c66d26a4c270f6eab6672b8ea4c"
+    },
+    "app/bot/handlers/admin_dashboard.py": {
+      "size": 6101,
+      "sha256": "930c90cd73fbfd86d91bee7e9abf3b149970fc449449ab11bb9a7ada1a526cc4"
+    },
+    "app/bot/handlers/admin_engagement.py": {
+      "size": 55628,
+      "sha256": "2281ef30c6b53506d906b1111a8c91d88d64587865c4eda29db85e3c25fe17ee"
+    },
+    "app/bot/handlers/admin_sales.py": {
+      "size": 50341,
+      "sha256": "34742ce4e5380ab2f8330ebe24591162895f00e7673e59bb8cb117998edc3405"
+    },
+    "app/bot/handlers/admin_setup.py": {
+      "size": 7520,
+      "sha256": "b2c25b011a5063e0c6a0fa792222a39b88c23770799343431757b5aded8e8b98"
+    },
+    "app/bot/handlers/admin_store.py": {
+      "size": 21736,
+      "sha256": "1804ee37e82b0f340f47cf6e89f4f44ad43622d0f309f9290a86fe8ffacc6613"
+    },
+    "app/bot/handlers/admin_system.py": {
+      "size": 18101,
+      "sha256": "1536e7ceb6f53da6c7938b07b0ab24ceeb6b9f336922239505e5bb3ea9bfaf7d"
+    },
+    "app/bot/handlers/admin_ui.py": {
+      "size": 50196,
+      "sha256": "1a9b8931f10552ca3539ff9705bf3c2ec38ca1eb60c6d00e5b59fce8d40a0a83"
+    },
+    "app/bot/handlers/commerce.py": {
+      "size": 31767,
+      "sha256": "f1b26be3d0efdac1164eaf9e4bbf4be5f485256786f98629d89e3caa57421244"
+    },
+    "app/bot/handlers/common.py": {
+      "size": 45411,
+      "sha256": "e53fc563b66f2d799352129f3067744dda7a20e7563479079336b975383126fe"
+    },
+    "app/bot/handlers/devices.py": {
+      "size": 21534,
+      "sha256": "4d63d9ed754b0524a769e5c6ae2d5bd49a50a014e155d9415b4b799fd5bfe77b"
+    },
+    "app/bot/handlers/engagement.py": {
+      "size": 16811,
+      "sha256": "a9c891258e2839e71a599347e08f93a486ea320407911fb83271081f0c6fd203"
+    },
+    "app/bot/handlers/migration.py": {
+      "size": 10883,
+      "sha256": "1c37f3d14372970b9446299fdc0d50a1b639cdba22e6611ddf86ff6379259704"
+    },
+    "app/bot/handlers/sales.py": {
+      "size": 2235,
+      "sha256": "0a9bd603f6f3e45c312a71c7a4002490c704e30a06259bb6e951c30de942b3f0"
+    },
+    "app/bot/handlers/seller_login.py": {
+      "size": 5555,
+      "sha256": "b14a07e767d541a500c6da70781ae457f3e89a70627e44384b3902614b1d2fd7"
+    },
+    "app/bot/handlers/setup.py": {
+      "size": 13242,
+      "sha256": "a169629dfd53a54fad9e3faf257ea689132d0742913bebb81fd7865f1ca061ef"
+    },
+    "app/bot/handlers/store.py": {
+      "size": 29858,
+      "sha256": "0d4d7a2d7914452b082a574cb3eebb1a0c0926d0e6843ca74f08fedc98d24eb4"
+    },
+    "app/bot/handlers/support.py": {
+      "size": 39511,
+      "sha256": "766e047ea97e3eb9fcd3731aeeb8781cb290809f963897cd0d0a22d68be0768c"
+    },
+    "app/bot/keyboards/__init__.py": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/bot/keyboards/commerce.py": {
+      "size": 3790,
+      "sha256": "eb17457e5c3a502ad9836023a6866ec6e3a4fcfa2f1dfcae0d7a963447826b01"
+    },
+    "app/bot/keyboards/main.py": {
+      "size": 4446,
+      "sha256": "2f4488caa239cfb9bff57bee050b334ac0df454946c90dd3127189db57584a54"
+    },
+    "app/core/__init__.py": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/core/config.py": {
+      "size": 5267,
+      "sha256": "04db9e9505bd2d405844eac78c58fb3b78428f5d6a0943648c7523e9f2875b47"
+    },
+    "app/db/__init__.py": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/db/base.py": {
+      "size": 83,
+      "sha256": "987edfd9dfe38b2c49492c7d1a4e774015d16b72e2281b018e4160be6b47d560"
+    },
+    "app/db/session.py": {
+      "size": 412,
+      "sha256": "91ef7efc7f24987b50f33960ebf2ecb5305f495f8fd72081bdb662aa22ce8a24"
+    },
+    "app/main.py": {
+      "size": 8321,
+      "sha256": "025e9dab91a09a3b6b6fc031c91c3251b335a723ec6b6e2e5ff19fc7dbffa61b"
+    },
+    "app/migration/__init__.py": {
+      "size": 34,
+      "sha256": "0f22bfa6c9a3d54f0a5189fe7656bba4e980aafe0b2a2877c2767c2f7ed35e4e"
+    },
+    "app/migration/readers.py": {
+      "size": 5028,
+      "sha256": "0e8fed744a32daf4c8fd345a9d3c73ecb4ea7c13338af78273edd4c55c9abb90"
+    },
+    "app/migration/remnashop.py": {
+      "size": 12166,
+      "sha256": "709976643d69ae7eb4217657e6fbe361bdb96162a82edf368da688d4a3067678"
+    },
+    "app/migration/service.py": {
+      "size": 26998,
+      "sha256": "b5a2a0a03d65c9e72a58d3ac218cbd0c5e6ebd18535ceea1e66b0aedf343cd67"
+    },
+    "app/models/__init__.py": {
+      "size": 4419,
+      "sha256": "188f057acd7156acfb57ed626a2075d34a74db567605d72a020a247b4042b9ba"
+    },
+    "app/models/affiliate.py": {
+      "size": 7195,
+      "sha256": "14f97ac3b5b39593488443fa0c5f0b1fb85da68a8927f2498bef9d278ef889c4"
+    },
+    "app/models/audit.py": {
+      "size": 1204,
+      "sha256": "c8296194a926a4977cb977881f4e9bb2d52050204c095c57a7bb1b9e816e3c19"
+    },
+    "app/models/automation.py": {
+      "size": 960,
+      "sha256": "a11602cc3e67181cceb8b212b1f0044d46ec4f0985add6cd8a3597e1e94e8a20"
+    },
+    "app/models/backup.py": {
+      "size": 1020,
+      "sha256": "b3ff51b198d2dec927f9f7ce17ecde83eb176d0a14cc6b0ffbf426bad10b7b4b"
+    },
+    "app/models/checkout_request.py": {
+      "size": 628,
+      "sha256": "3a43332028eb4a093896741c530e98239acac1947827d3ecc21cf1e63f915ebc"
+    },
+    "app/models/commerce.py": {
+      "size": 7428,
+      "sha256": "f765e5685a2fb4f9668d782cd4b71cb7854200c0fed2e5011d467f4d3f8be424"
+    },
+    "app/models/control.py": {
+      "size": 1949,
+      "sha256": "a9089bc009f5a9218d805f1f87361edb834fbaec5452faf528abcb0291d2a14f"
+    },
+    "app/models/customer_portal.py": {
+      "size": 3669,
+      "sha256": "a1d4ce44a56c2cbfdd59029d2d95e89e5d6938211978bf60f3217f49ff8269a7"
+    },
+    "app/models/devices.py": {
+      "size": 2753,
+      "sha256": "0fc4bf1a883381aa69c679837c76e8f44bc26419d0889325a2a9d353a13c2fb4"
+    },
+    "app/models/engagement.py": {
+      "size": 8780,
+      "sha256": "904fe4a00c5c7b9626aa9cadf101c188bb566a78bef670ae5f435e7bdd3836ca"
+    },
+    "app/models/legacy.py": {
+      "size": 5560,
+      "sha256": "de790e36fd203de0b2f4419367dee0c21f6d1b78f2be01eb049fec9520a2a56e"
+    },
+    "app/models/meta.py": {
+      "size": 510,
+      "sha256": "c7f62b2af6794224a10cdd54679847be3090760ce14332d0a13c2fd6e3119945"
+    },
+    "app/models/migration.py": {
+      "size": 3449,
+      "sha256": "eb021d2c3549b186cbb9dfaedc90d192b0a019b9ccf076b81aa3ca722de1d4c1"
+    },
+    "app/models/reseller_cabinet.py": {
+      "size": 8419,
+      "sha256": "ac4173730d41249f6f9899f6637958140426bfb976541fa65910f598254b70ee"
+    },
+    "app/models/sales.py": {
+      "size": 7481,
+      "sha256": "69eace0cf473193a4fc194641f616844d9ce0d9029b1f57597e00c910e066969"
+    },
+    "app/models/server_favorite.py": {
+      "size": 788,
+      "sha256": "ab7c77289bdb4d6dc5be2626f759ac6e309405e911f64869ec82555ba7d8509b"
+    },
+    "app/models/setup.py": {
+      "size": 1150,
+      "sha256": "b71a7cba081b36fdc66a7e4aafd72352d1f555b56bd3e7eff7a2453a0abd8c56"
+    },
+    "app/models/store.py": {
+      "size": 4943,
+      "sha256": "0d6c9841cb887e770899e0d9cd1c2e282679a9fc679125cb32516154b074e018"
+    },
+    "app/models/store_channels.py": {
+      "size": 1562,
+      "sha256": "f131b94870a3979451f5a33e6abb669483601e0655a7fbceabed5cb6e26153df"
+    },
+    "app/models/subscription_deletion.py": {
+      "size": 832,
+      "sha256": "10eb605808886b7e98e5204c62ae691b0525b49d1cd0c39499e1dbef4887c8e4"
+    },
+    "app/models/subscription_reminder.py": {
+      "size": 1910,
+      "sha256": "23d9fc0c8ab44edd98746e8115b0896e20be63416085527879e889c7176d039e"
+    },
+    "app/models/support.py": {
+      "size": 3113,
+      "sha256": "49b6654ae220a2c324096f78f7b704cdfd12e2ce67e397f020d0cc9e7d1b0f46"
+    },
+    "app/models/sync_exclusion.py": {
+      "size": 859,
+      "sha256": "d53e1bf8dfc43a3abc404ead22b14020279f31a22d77f0b5af59824b82795b12"
+    },
+    "app/models/system.py": {
+      "size": 1138,
+      "sha256": "709e74876d2630a26a8aa2c438b6355abfae5d38bfe31434d35003e510f0452d"
+    },
+    "app/models/ui.py": {
+      "size": 3269,
+      "sha256": "ffd5a34cbb0c3ee048dded5580fed6422cb16a1e5028b6a65dc9de1386de35b4"
+    },
+    "app/models/ui_emoji.py": {
+      "size": 1997,
+      "sha256": "aa883e94c4dfbac590795414774a77b122fc6e5d669a70aa23e39dd3c5b8401a"
+    },
+    "app/models/user.py": {
+      "size": 1100,
+      "sha256": "01d2b63a79c095baf254c7da9e46579f9d4eea68d978e186b4e40ec7898624d4"
+    },
+    "app/models/vpn_account.py": {
+      "size": 1213,
+      "sha256": "8d2e6bebb5de1ec3f3592563aa5914b276df85eb0f41d90bf13d41f0d63cfbb0"
+    },
+    "app/models/web_checkout.py": {
+      "size": 1293,
+      "sha256": "1238855cb17f468a40e917a2784f6c00ca193b11f108b7727cf2252dbf6b507c"
+    },
+    "app/models/web_portal.py": {
+      "size": 9588,
+      "sha256": "a837da8827d4dbb6abc2a866a2c3e9b4dd0b1ad5f6d1dc45874f92a0db1047f8"
+    },
+    "app/services/__init__.py": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/services/account_links.py": {
+      "size": 2027,
+      "sha256": "d05538c7690689ead33e22a2f9031aabbc9c5ad5bcf9e1d9381e75c56e5bd48f"
+    },
+    "app/services/affiliate.py": {
+      "size": 15488,
+      "sha256": "f199b5e165ce3ad1da05070b5168b86c2c44d0119a4aef856b700a1744c77890"
+    },
+    "app/services/affiliate_report.py": {
+      "size": 8293,
+      "sha256": "1a59cff20de4005106c69fa83715665bb0137f3cf85070c24579a3f8738cc5cb"
+    },
+    "app/services/analytics.py": {
+      "size": 4993,
+      "sha256": "05f93fd42054527048e79bcc2a491132e365b1ea4bc02e8f369fcef857804c5b"
+    },
+    "app/services/audit.py": {
+      "size": 899,
+      "sha256": "0e981be795fdac86881013a66282ee46edac1e9d669ac978e7b0dc95f8b5ba37"
+    },
+    "app/services/automation.py": {
+      "size": 3098,
+      "sha256": "48385b38c10e9dabbf9a64898a39566f6000badc5a8d125eae8cd9757ee532a2"
+    },
+    "app/services/backups.py": {
+      "size": 11659,
+      "sha256": "64c9126ed0f21207061e1f3de3672ab65685f828fbeb857269fc34138a31103d"
+    },
+    "app/services/broadcast_report.py": {
+      "size": 3397,
+      "sha256": "bc69dd0bacea0aee5cd64ad25f6490dad4f919cab991bae49b6f9fd2741f9592"
+    },
+    "app/services/client_ui.py": {
+      "size": 6522,
+      "sha256": "02e6bb669b34f40dc0990fdf8f95c32b6f2af765bdc54095190d513adc3aefd7"
+    },
+    "app/services/commerce.py": {
+      "size": 14991,
+      "sha256": "a6b8695719f1ac9ac03c1b6ea77bdc6728db0bd218db7cb2e637078ba08e5377"
+    },
+    "app/services/control_center.py": {
+      "size": 6670,
+      "sha256": "dc915deebceddba8d56487406f3d377563f9485924e41f01b9697b65379e43ec"
+    },
+    "app/services/customer_portal.py": {
+      "size": 12946,
+      "sha256": "55fe6e43b1258e3f613dd698cff861d13d44f962e18d076e8df7817bbe07861e"
+    },
+    "app/services/devices.py": {
+      "size": 25474,
+      "sha256": "54e3386c8f2bd52547f0574983ede77ff750c6c517dd846b12bd13d9811cd17d"
+    },
+    "app/services/emoji_pack.py": {
+      "size": 12800,
+      "sha256": "2e5485ce7d7ce1c9156e18980418edd02b74d82f82f5b8451212e622c977a978"
+    },
+    "app/services/engagement.py": {
+      "size": 16163,
+      "sha256": "98a0c38516615a9b087c0622283a1618af993c736ce7f8e87425fa5e3ce35f5d"
+    },
+    "app/services/message_cleanup.py": {
+      "size": 7735,
+      "sha256": "1e6cbda4739a65ab06037218f3d8b047c604653e3438719ca1102c1ed3d4fecd"
+    },
+    "app/services/message_ui.py": {
+      "size": 3710,
+      "sha256": "743a54c47983a5acd5d499ab79bc4cfd5be42d8212989d0beed74b9cffc3206f"
+    },
+    "app/services/node_presentation.py": {
+      "size": 1064,
+      "sha256": "290e890c80178a0232b9c81cf1784e7cbc80aa8ddccf9bbdfd4ffb7963e695d6"
+    },
+    "app/services/notifications.py": {
+      "size": 10168,
+      "sha256": "272407456c3a56fbd07602488a80612e3295af1f028b6869d30cae5172c270c0"
+    },
+    "app/services/panel_links.py": {
+      "size": 968,
+      "sha256": "192cd1787a4c10f510c678bb0614fd0b2822b412843f8bf20cab7ee5e920e6d9"
+    },
+    "app/services/payment_cancellation.py": {
+      "size": 3752,
+      "sha256": "2b5ee3f6ed1716c00d73df8f2493f78a25fa51fef7c2be540c003377a4685883"
+    },
+    "app/services/payment_locks.py": {
+      "size": 1058,
+      "sha256": "fa8fcf8a7a5f12d568117ac00447ce130c7d6b5dfecd37fc61b08ad8b196a21a"
+    },
+    "app/services/payment_preflight.py": {
+      "size": 6510,
+      "sha256": "ac216d9abc593625f11818bc4e1ae53a3ee930bb7f9107cb41bc78c0148b6760"
+    },
+    "app/services/payment_recovery.py": {
+      "size": 2740,
+      "sha256": "12c5bbbd9d93471f5d83fa7fc847f1591691c7d2306e02afd4627f2a215e2e30"
+    },
+    "app/services/payment_safety.py": {
+      "size": 4097,
+      "sha256": "d20c0eb1d6c53cf9b5c8f6ac5943b7408b95c34b3231debb21e54c2365bf6386"
+    },
+    "app/services/payout_notices.py": {
+      "size": 3377,
+      "sha256": "ccb983d20617667fccbf76ad5c6179f34502454dea026201ee9939b916eac32e"
+    },
+    "app/services/public_urls.py": {
+      "size": 2045,
+      "sha256": "86e2effe155fa32bceeac92c80290ffd3a747bedec0142c9553eeef3b3098502"
+    },
+    "app/services/remnawave.py": {
+      "size": 17862,
+      "sha256": "8e9654ef6b71916f22313fc3976be490a4faddd32e27259b59729901089ba849"
+    },
+    "app/services/request_identity.py": {
+      "size": 1502,
+      "sha256": "3366e8b589e72828b3717921d0eef33ccd1720727973a1376bec84fc015ec9c3"
+    },
+    "app/services/reseller_pricing.py": {
+      "size": 23882,
+      "sha256": "cd99b8e733dc63c672ea7b96057318c86d264e7df390b6d19d331424003e1430"
+    },
+    "app/services/sales.py": {
+      "size": 44017,
+      "sha256": "5b8cbdd3f725b7c141364da5056df7513cad77783784d7edfaf54d658a6d3767"
+    },
+    "app/services/sales_notifications.py": {
+      "size": 2429,
+      "sha256": "f589caf70893ba2d9311e89088e4c12f2713c62e9fb08ff75c4a25091fe7af16"
+    },
+    "app/services/seller_auth.py": {
+      "size": 6203,
+      "sha256": "a967cf910290f9fcf597aab037ff2767dc3b929a3d76c3a5f85f3912179020d2"
+    },
+    "app/services/seller_lifecycle.py": {
+      "size": 3979,
+      "sha256": "539620122774070b0e54ac105766c7453be9d76ca9d3090bb7ce87b3b2f83d4f"
+    },
+    "app/services/setup_center.py": {
+      "size": 3997,
+      "sha256": "9d55884f78c2cdc31684eb2de2e68d192a6c642db9ff5f6b1818f4231b81c6cf"
+    },
+    "app/services/start_notice.py": {
+      "size": 3793,
+      "sha256": "ff5b5add9690598891775ef22d0b5928a0a802d88f492e75c8291e9ef5b0a090"
+    },
+    "app/services/store.py": {
+      "size": 21022,
+      "sha256": "a156f655b4a04c2f4283c6b29efdd0dce78c68c1fb1bd1366b7f112a99ab9142"
+    },
+    "app/services/store_bots.py": {
+      "size": 15355,
+      "sha256": "ea51fe91a785e3460801dc0292ae3e03fd99c10162daf586b30293bb0e458e71"
+    },
+    "app/services/store_channels.py": {
+      "size": 11945,
+      "sha256": "f7211a1ddeac00cd12762b5a39f0a240b5d2253f0d37ff8e0a75c96146532da1"
+    },
+    "app/services/store_directory.py": {
+      "size": 9352,
+      "sha256": "2a278b12b867a93a070e2b78c07f6c3e7fb246233606de1556d82e958a5d1374"
+    },
+    "app/services/subscription_activity.py": {
+      "size": 3867,
+      "sha256": "4ad1ee5dfc8d6229a6eca150ab36f4d5f77c686e394af24c8adafd093218c9cc"
+    },
+    "app/services/subscription_audience.py": {
+      "size": 1003,
+      "sha256": "72b33363394de782de3c78cbaf533f371c0e1d4f211b638804a1a5c43f227fc0"
+    },
+    "app/services/subscription_deletion.py": {
+      "size": 5695,
+      "sha256": "93d7a71a1aaa9386c001eda749e6f964a31b88ee27a182ed985450e757fdcd41"
+    },
+    "app/services/subscription_reminders.py": {
+      "size": 10188,
+      "sha256": "4034652e07a8ac84f62092dc2a8d47fa2a66adaf6474bb8c31f095b8daa06180"
+    },
+    "app/services/support.py": {
+      "size": 6740,
+      "sha256": "021627ad3aa5edff90cae9d82ebb0944793f0c23eaa85c5ee9f9293602487aaf"
+    },
+    "app/services/system_control.py": {
+      "size": 5612,
+      "sha256": "5ace55bc66b5f377bb2a093f408da0f56e5e539d0bdeee40f49896ec605e133e"
+    },
+    "app/services/telegram_transport.py": {
+      "size": 2904,
+      "sha256": "b524c7c1538765082add184fe679aadd1a6dc06c97d1c10f5a2b599470e4c89a"
+    },
+    "app/services/trials.py": {
+      "size": 5844,
+      "sha256": "836cb0761ecffa597c4b4e06515d88b41afcf52c52ff8472d8446fabdd3b6d55"
+    },
+    "app/services/ui.py": {
+      "size": 24648,
+      "sha256": "df0c87aee80f8684cf7f6898fe1f619ffe4eb447ed6fcec5295cd6622f00fdda"
+    },
+    "app/services/users.py": {
+      "size": 733,
+      "sha256": "461190831ac29cb6f357a847a6b19a54b856c80fd6be83c71a3f2ddaaea20bca"
+    },
+    "app/services/vpn_platform.py": {
+      "size": 13590,
+      "sha256": "9930f6f0fefc10ec82b2776d77d758434679e83eb0c688c9c52e5e2c0c47a8dc"
+    },
+    "app/services/vpn_provider.py": {
+      "size": 1446,
+      "sha256": "e6edc426dc846bb94abf6a87e1df48a1ad383b3d19bbcc5074f8846b2bb36b94"
+    },
+    "app/services/web_access.py": {
+      "size": 1258,
+      "sha256": "0be318d4c809b1a6ce166c2743ab081405c0322c7e1c427c7b6b6711182de4ba"
+    },
+    "app/services/web_auth.py": {
+      "size": 15307,
+      "sha256": "c7e88d7041b3966d19426711a73867581b64044bdfaf7d0a27ac3cf5deeef946"
+    },
+    "app/services/web_checkout.py": {
+      "size": 5741,
+      "sha256": "c2a3379ad0aa6e24b5e87dc59c4f2102a93002029b756a60f809f9996153c6ac"
+    },
+    "app/services/web_portal.py": {
+      "size": 11406,
+      "sha256": "140723f89bf3e80506f715fd0a62093725ac6b36e517623d51dfd79645a53e72"
+    },
+    "app/services/web_storefront.py": {
+      "size": 4469,
+      "sha256": "936cb7cab6e2bd1182be55b308402cefe93c5e69272ff379755d2b5e0f22cf4b"
+    },
+    "app/web/__init__.py": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/web/admin.py": {
+      "size": 29677,
+      "sha256": "b786b43818fba6774797dc80f01be268774d6cf13127eac26d606b47b9f59878"
+    },
+    "app/web/auth.py": {
+      "size": 11368,
+      "sha256": "b6dc25b09e4cccb6edae51a5d6e832ed84ee10a6ef49cebaa78ffb350399cdbc"
+    },
+    "app/web/customer.py": {
+      "size": 35934,
+      "sha256": "0e29ddad560ec35d4a49c1b70363b642b059f5b24c3b20f7bda917cbe627671e"
+    },
+    "app/web/email_customer.py": {
+      "size": 26265,
+      "sha256": "d05a691e7a55cf4c548b5485c55f9f22881a77131a41081e89470b04cf757eb5"
+    },
+    "app/web/seller.py": {
+      "size": 15729,
+      "sha256": "fa70215281f009fdf18a05a65c6b0b00b754e1d96018be86f78f46e587a1df3c"
+    },
+    "app/web/static/miniapp/app.js": {
+      "size": 31973,
+      "sha256": "5f4dfdaf8c7c8c0340fed751af1dbd89b969c5286933a866f7f28d8d6cc5e08a"
+    },
+    "app/web/static/miniapp/index.html": {
+      "size": 2523,
+      "sha256": "147bf5f37c3a1046b5358faca8c2b30ae1b06d55dd1478217a1d58f8af6b7720"
+    },
+    "app/web/static/miniapp/pauk-welcome-brand.png": {
+      "size": 2181403,
+      "sha256": "f5c6820155070d360764930a7125f3be587ef877be6e1889e1154b52aca48ff8"
+    },
+    "app/web/static/miniapp/styles.css": {
+      "size": 15704,
+      "sha256": "998714ba8df800791d4814accc452fc0851f422d458031029df99f5d44f1dc03"
+    },
+    "app/web/store_channels.py": {
+      "size": 3968,
+      "sha256": "3cb857d9f2b72fe4d238a5b332f7db40b3ae1318d461cd579f911e8b524e30fc"
+    },
+    "app/web/store_directory.py": {
+      "size": 8932,
+      "sha256": "69ed1d4434f187de9ddae7bada2529bf38a7a52ccb4028263842a167e4d8810f"
+    },
+    "app/web/telegram_miniapp.py": {
+      "size": 13224,
+      "sha256": "32bf9d49c086a35f62f60c8c192f12fb23b25c4febd1947503000d073f91c6a3"
+    },
+    "app/web/yoomoney.py": {
+      "size": 87172,
+      "sha256": "02da357ac63a3f5c7291c2ae8e69e825121204186c1864ce1354eb2a50522366"
+    },
+    "assets/pauk-welcome-brand.png": {
+      "size": 2181403,
+      "sha256": "f5c6820155070d360764930a7125f3be587ef877be6e1889e1154b52aca48ff8"
+    },
+    "assets/pauk-welcome.png": {
+      "size": 2181403,
+      "sha256": "f5c6820155070d360764930a7125f3be587ef877be6e1889e1154b52aca48ff8"
+    },
+    "compose.yml": {
+      "size": 3193,
+      "sha256": "bd8b75b05b0c73edf7c827959294e292aa77f94738e94f9fc7d77d54d1f4fea5"
+    },
+    "init-database.sh": {
+      "size": 642,
+      "sha256": "b802efee29ed735731a3076d3c16a0e29711d1f21a046a7c3d4415f7596b7eb2"
+    },
+    "pgdg.asc": {
+      "size": 4812,
+      "sha256": "0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76"
+    },
+    "requirements.lock": {
+      "size": 4065,
+      "sha256": "ccf44eaf4c426dab5954e1d2e9f37d03c5fcf4accd7fb170410256c9f0734fc4"
+    },
+    "requirements.txt": {
+      "size": 273,
+      "sha256": "00aa93a93f6fe5bf700048119cf12fdc93f7c99fcc16efd1685a7ee9247587a9"
+    },
+    "tests/test_public_urls.py": {
+      "size": 2738,
+      "sha256": "612ce708b303e6bc0c29746621f47df82a284d191ca4e21418a016531398aa93"
+    },
+    "tests/test_request_identity.py": {
+      "size": 2840,
+      "sha256": "3777b1499062b30d8e18b5abf7f7879ace8e5f609d4702108994df99fb1635d1"
+    },
+    "tests/test_seller_archive.py": {
+      "size": 11466,
+      "sha256": "7aa2ade6ad72585fac3accf5adb83c3bb4da071fc589257d9fa230c7e3b8639c"
+    },
+    "tests/test_sellers.py": {
+      "size": 24242,
+      "sha256": "727508c7c2af66835c8afc037b6180fcf6be766b5402822f4961416dfc9dfde1"
+    },
+    "tests/test_store_bots.py": {
+      "size": 24126,
+      "sha256": "4a8aa8cdb252e8ed4e7aeb3869d4d8e914952124dde5e29b92e665da72ff393c"
+    },
+    "tests/test_store_channels.py": {
+      "size": 10732,
+      "sha256": "a844c2dd5b2a9ecc98101a0d42098e6ccc2c6b3f81d07e12ad6b321ecdb9b4c7"
+    },
+    "tests/test_storefront.py": {
+      "size": 11422,
+      "sha256": "c7ef7b9ba9ca205bedb2be588d2c79a42f5e0cb3c0983eabda57df75e6ecf219"
+    }
+  }
+}
